@@ -17,3 +17,4 @@
 #include <SwitchModule.h>
 #include <CoverCalibratorModule.h>
 #include <SafetyModule.h>
+#include <AlpacaModule.h>

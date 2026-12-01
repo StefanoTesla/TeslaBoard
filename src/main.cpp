@@ -2,7 +2,7 @@
 
 //---- STOP EDITING FROM THIS LINE
 
-#define SW_VERSION "4.0.0"
+#define SW_VERSION "4.0.1"
 #include "libraries.h"
 
 
@@ -19,7 +19,6 @@ PWMManager pwmMgr;
 #include "Switch/api.h"
 #include "Safety/api.h"
 #include "Board/api.h"
-#include "Alpaca/apiManage.h"
 
 BoardModule Board;
 DomeModule Dome;
@@ -35,16 +34,16 @@ void setup() {
   Serial.begin(115200);
   if(!LittleFS.begin()){}
 
-  WiFiManager.begin();
+  WiFiManager.begin();;
   Board.begin();
-
+  AlpacaModule::getInstance().init(alpaca);
   Dome.begin();
-  CoverCalibrator.begin();;
+  CoverCalibrator.begin();
   Switches.begin();
   Safety.begin();
+
   WiFiManager.setHostName(Board.getIdentifier());
   alpacaDiscovery(udp);
-  AlpacaManager();
   DomeApi();
   CoverCalibratorApi();
   SwitchApi();

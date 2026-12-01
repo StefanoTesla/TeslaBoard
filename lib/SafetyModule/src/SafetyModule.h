@@ -6,6 +6,9 @@
 #include <BaseModule.h>
 #include <NVSManager.h>
 #include "Condition/Condition.h"
+#include <ESPAsyncWebServer.h>
+#include "AlpacaModule.h"
+
 
 #define SAFETY_SCHEMA_VERSION 1
 #define SAFETY_SCHEMA_NAME "sfcfg"
@@ -26,7 +29,8 @@ public:
     bool handlePacket(char* payload, Stream& out);
     void reportConditionState(int id, JsonObject status);
     int getConfiguredConditions(){return configuredConditions;}
-    
+    void beginAlpaca(AsyncWebServer& server);
+
 protected:
     const char* schemaName() const override { return SAFETY_SCHEMA_NAME; }
     uint16_t schemaVersion() const override { return SAFETY_SCHEMA_VERSION; }
@@ -34,6 +38,7 @@ protected:
 
     void initSecondaryData() override;
     void loadSecondaryData() override;
+    void onAfterFullLoad() override;
     void appendSecondaryConfig(JsonObject dest) override;
     bool validateSecondaryConfig(const JsonObject &toBeValidated, JsonObject response) override;
     void storeSecondaryConfig(const JsonObject &toBeStored) override;
@@ -44,7 +49,8 @@ private:
     Condition conditions[SAFETY_MAX_CONDITIONS];
     unsigned long lastChekMillis = 0;
     size_t    configuredConditions = 0;
-    enum class SafetySerialCommand : uint8_t {
+
+    enum class SafetyCommandEnum : uint8_t {
         Unknown = 0,
         Desc,
         IntVersion,
@@ -59,9 +65,18 @@ private:
         Connected,
         Connecting,
         DeviceState,
-        IsSafe
+        IsSafe,
+        DriverVersion, //just for alpaca
+        DriverInfo  //just for alpaca
     };
-    SafetySerialCommand parseCommand(const char* cmd);  
+
+    SafetyCommandEnum parseCommand(const char* cmd);
+
+    
+    SafetyCommandEnum alpacaCmd = SafetyCommandEnum::Unknown;
+
+    void handleAlpacaRequest(AsyncWebServerRequest* request);
+
 
     enum class SafetyStatusEnum : uint8_t {
         Invalid = 0,
@@ -72,7 +87,7 @@ private:
 
     SafetyStatusEnum status = SafetyStatusEnum::Invalid;
 
-
+    SafetyCommandEnum parseAlpacaCommand(const char* subPath);
 
 
 };

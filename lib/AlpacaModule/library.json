@@ -1,0 +1,8 @@
+{
+  "name": "Alpaca Module",
+  "keywords": "astrophotograpy",
+  "description": "Base Manager for Alpaca",
+  "version": "0.0.0",
+  "frameworks": "arduino",
+  "platforms": ["espressif32"]
+}
