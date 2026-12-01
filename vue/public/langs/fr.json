@@ -245,7 +245,9 @@
 			"IOTypeOutRange": "Type hors limites",
 			"IONameUndef": "Nom non défini",
 			"IODescUndef" : "Description non définie",
-			"IOGenErr":"Erreur générale"
+			"IOGenErr":"Erreur générale",
+			"VIDefaultValueNotInt": "La valeur par défaut n'est pas valide",
+			"VIExpirationNotInt": "L'expiration n'est pas valide"
 		},
 		"gpio":{
 			"noUsableAsInput" : "Non utilisable comme entrée",
@@ -270,7 +272,11 @@
 			"SwValueOverMax" : "Valeur maximale dépassée",
 			"SwValueAbsent" : "Valeur non fournie",
 			"SwNotWritable": "Switch non inscriptible",
-			"limitReached": "Impossible d’ajouter d’autres interrupteurs"
+			"limitReached": "Impossible d’ajouter d’autres interrupteurs",
+			"invalidUniqueId": "uniqueId invalide",
+			"duplicateUniqueId": "uniqueId en double",
+			"unknownUniqueId": "uniqueId inconnu",
+			"tooManySwitches": "Trop d'interrupteurs"
 		},
 		"safety":{
 			"limitReached": "Impossible d'ajouter d'autres conditions"

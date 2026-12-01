@@ -230,6 +230,7 @@
 import { ref, onMounted, watch } from "vue";
 import { toast } from "vue3-toastify";
 import Card from "../Card.vue";
+import { gpioErrorKey } from "../../composables/gpioErrors";
 import Input from "../IOBase/Input.vue";
 import Output from "../IOBase/Output.vue";
 import PWM from "../IOBase/PWM.vue";
@@ -284,34 +285,45 @@ const fetchData = async () => {
   }
 };
 
+// parseInt("") -> NaN, e NaN serializza come `null` in JSON.stringify: il firmware
+// rifiuta il campo (is<unsigned int>() false -> -1/-2/-3/-8). Fallback esplicito.
+const toInt = (value, fallback = 0) => {
+  const parsed = parseInt(value, 10);
+  return Number.isNaN(parsed) ? fallback : parsed;
+};
+
+// il firmware valida invert con is<bool>(): un 0/1 numerico viene RIFIUTATO (-4)
+const toBool = (value) =>
+  value === true || value === 1 || value === "1" || value === "true";
+
 const cleanProperty = () => {
   switches.value.Switches = switches.value.Switches.map((swi) => {
-    let cleanedSwi = {
+    swi.type = toInt(swi.type);
+    swi.pin = toInt(swi.pin, null);
+
+    const cleanedSwi = {
       name: swi.name,
       desc: swi.desc,
-      type: parseInt(swi.type),
+      type: swi.type,
       pin: swi.pin,
     };
 
-    swi.pin = parseInt(swi.pin);
-    swi.type = parseInt(swi.type);
-
     if (swi.type === 1) {
-      cleanedSwi.dOn = parseInt(swi.dOn) ?? 0;
-      cleanedSwi.dOff = parseInt(swi.dOff) ?? 0;
+      cleanedSwi.dOn = toInt(swi.dOn);
+      cleanedSwi.dOff = toInt(swi.dOff);
     }
 
     if (swi.type === 1 || swi.type === 2) {
-      cleanedSwi.invert = swi.invert ?? 0;
+      cleanedSwi.invert = toBool(swi.invert);
     }
 
     if (swi.type === 4) {
-      cleanedSwi.moveTime = parseInt(swi.moveTime) ?? 0;
+      cleanedSwi.moveTime = toInt(swi.moveTime);
     }
 
     if (swi.type === 5) {
-      cleanedSwi.defaultValue = parseInt(swi.defaultValue) ?? 0;
-      cleanedSwi.expiration = parseInt(swi.expiration) ?? 0;
+      cleanedSwi.defaultValue = toInt(swi.defaultValue);
+      cleanedSwi.expiration = toInt(swi.expiration);
       delete cleanedSwi.pin;
     }
 
@@ -326,7 +338,7 @@ const cleanProperty = () => {
 const saveData = async () => {
   cleanProperty();
 
-  if (!validationState.value && switches.enable) {
+  if (!validationState.value && switches.value.enable) {
     errorResponseNotify(props.t("errors.general.validationFailed"));
     return;
   }
@@ -354,17 +366,15 @@ const saveData = async () => {
     }
   } catch (err) {
     if (err?.status === 500 && Array.isArray(err.data?.errors)) {
-      err.data.errors.forEach((e) =>
-        typeof e === "object"
-          ? errorResponseNotify(
-              props.t("switch.switch") +
-                " n°" +
-                e.id +
-                ": " +
-                props.t(gpioErrorKey(e.error))
-            )
-          : errorResponseNotify(e)
-      );
+      err.data.errors.forEach((e) => {
+        if (!e || typeof e !== "object") {
+          errorResponseNotify(String(e ?? ""));
+          return;
+        }
+        const label = props.t("switch.switch") + " n°" + e.id + ": ";
+        const key = gpioErrorKey(e.error);
+        errorResponseNotify(label + (key ? props.t(key) : String(e.error)));
+      });
     } else {
       errorResponseNotify(
         err?.message || props.t("errors.general.configRejected")
@@ -372,14 +382,6 @@ const saveData = async () => {
     }
   }
 };
-
-function gpioErrorKey(code) {
-  switch (code) {
-    case -1: return "errors.gpioValidation.IOPinNotInt";
-    case -10: return "errors.gpioValidation.IOPinNotUsable";
-    default: return "errors.gpioValidation.unknown";
-  }
-}
 
 const deleteSwitch = (index) => {
   switches.value.Switches.splice(index, 1);
@@ -417,8 +419,12 @@ const sanitize = (index) => {
     .slice(0, 20);
 };
 
+// deve restare allineato a SWITCH_MAX_SWITCHES in
+// lib/SwitchModule/src/SwitchModule.h
+const MAX_SWITCHES = 21;
+
 const addNewSwitch = () => {
-  if (switches.value.Switches.length <= 14) {
+  if (switches.value.Switches.length < MAX_SWITCHES) {
     switches.value.Switches.push({
       name: "",
       desc: "",

@@ -149,11 +149,29 @@ bool SwitchModule::validateSecondaryConfig( const JsonObject& toBeValidated, Jso
 
     JsonArray switches = toBeValidated["Switches"].as<JsonArray>();
 
+    /* Guardia sul limite: senza questo check un payload con piu' di
+       SWITCH_MAX_SWITCHES voci valide verrebbe salvato e al reboot
+       l'init scriverebbe oltre Switches[] (corruzione di memoria). */
+    if (switches.size() > SWITCH_MAX_SWITCHES) {
+        LOGE("Too many switches: %u (max %d)", (unsigned)switches.size(), SWITCH_MAX_SWITCHES);
+        JsonObject e = err.add<JsonObject>();
+        e["error"] = "Too many switches";
+        e["max"] = SWITCH_MAX_SWITCHES;
+        return false;
+    }
+
     JsonArray incomingSwitches = tmpCfg["Switches"].to<JsonArray>();
 
+    /* id  = indice "denso" tra gli switch configurati (usato per NVS e
+             checkIfRebootNeeded)
+       idx = indice nell'array ricevuto, quello che la UI usa per mostrare
+             l'errore: con un type NotPresent i due valori divergono. */
     int id = -1;
+    int idx = -1;
 
     for (JsonObject singleSW : switches) {
+        ++idx;
+
         if (!singleSW["type"].is<unsigned int>()) {
             LOGE("Type is missing or invalid");
             err.add("Switch type is missing or invalid");
@@ -183,7 +201,7 @@ bool SwitchModule::validateSecondaryConfig( const JsonObject& toBeValidated, Jso
         if (retVal != 1) {
             LOGE( "Validation failed for switch id: %d", id);
             JsonObject e = err.add<JsonObject>();
-            e["id"] = id;
+            e["id"] = idx;
             e["error"] = retVal;
             return false;
         }
@@ -206,7 +224,7 @@ bool SwitchModule::validateSecondaryConfig( const JsonObject& toBeValidated, Jso
         } else {
             if (!validSwitchUid(incomingUid)) {
                 JsonObject e = err.add<JsonObject>();
-                e["id"] = id;
+                e["id"] = idx;
                 e["error"] = "Invalid uniqueId";
                 e["uniqueId"] = incomingUid;
 
@@ -215,7 +233,7 @@ bool SwitchModule::validateSecondaryConfig( const JsonObject& toBeValidated, Jso
 
             if (uidAlreadyUsed(incomingSwitches,incomingUid)) {
                 JsonObject e = err.add<JsonObject>();
-                e["id"] = id;
+                e["id"] = idx;
                 e["error"] = "Duplicate uniqueId";
                 e["uniqueId"] = incomingUid;
 
@@ -224,7 +242,7 @@ bool SwitchModule::validateSecondaryConfig( const JsonObject& toBeValidated, Jso
 
             if (findSwitchByUid(incomingUid) < 0) {
                 JsonObject e = err.add<JsonObject>();
-                e["id"] = id;
+                e["id"] = idx;
                 e["error"] = "Unknown uniqueId";
                 e["uniqueId"] = incomingUid;
 

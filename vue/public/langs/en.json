@@ -245,7 +245,9 @@
 			"IOTypeOutRange": "Type out of range",
 			"IONameUndef": "Name not defined",
 			"IODescUndef" : "Description not defined",
-			"IOGenErr":"General error"
+			"IOGenErr":"General error",
+			"VIDefaultValueNotInt": "Default value is not a valid value",
+			"VIExpirationNotInt": "Expiration is not a valid value"
 		},
 		"gpio":{
 			"noUsableAsInput" : "Not usable as input",
@@ -270,7 +272,11 @@
 			"SwValueOverMax" : "Maximum value exceeded",
 			"SwValueAbsent" : "Value not provided",
 			"SwNotWritable": "Switch not writable",
-			"limitReached": "Cannot add more switches"
+			"limitReached": "Cannot add more switches",
+			"invalidUniqueId": "Invalid uniqueId",
+			"duplicateUniqueId": "Duplicate uniqueId",
+			"unknownUniqueId": "Unknown uniqueId",
+			"tooManySwitches": "Too many switches"
 		},
 		"safety":{
 			"limitReached": "Cannot add more conditions"

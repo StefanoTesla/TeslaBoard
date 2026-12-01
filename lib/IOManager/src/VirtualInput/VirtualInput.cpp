@@ -40,16 +40,22 @@ bool VirtualInput::pinUnusable(int pin) {
 }
 
 int VirtualInput::validateJsonCfg(JsonObject json) {
+  /*
+  return code table:
+  1 validation is ok
+  -11: defaultValue is not an int32
+  -12: expiration is not an int32 or is negative
+  */
 
   if (!json["defaultValue"].is<int32_t>()) {
-    return -1;
+    return -11;
   }
 
   if (!json["expiration"].is<int32_t>()) {
-    return -1;
+    return -12;
   }
   if (json["expiration"].as<int32_t>() < 0) {
-    return -1;
+    return -12;
   }
 
   return 1;

@@ -245,7 +245,9 @@
 			"IOTypeOutRange": "Typ außerhalb des Bereichs",
 			"IONameUndef": "Name nicht definiert",
 			"IODescUndef" : "Beschreibung nicht definiert",
-			"IOGenErr":"Allgemeiner Fehler"
+			"IOGenErr":"Allgemeiner Fehler",
+			"VIDefaultValueNotInt": "Standardwert ist kein gültiger Wert",
+			"VIExpirationNotInt": "Ablaufzeit ist kein gültiger Wert"
 		},
 		"gpio":{
 			"noUsableAsInput" : "Nicht als Eingang verwendbar",
@@ -270,7 +272,11 @@
 			"SwValueOverMax" : "Maximalwert überschritten",
 			"SwValueAbsent" : "Wert nicht angegeben",
 			"SwNotWritable": "Schalter nicht beschreibbar",
-			"limitReached": "Keine weiteren Schalter möglich"
+			"limitReached": "Keine weiteren Schalter möglich",
+			"invalidUniqueId": "Ungültige uniqueId",
+			"duplicateUniqueId": "Doppelte uniqueId",
+			"unknownUniqueId": "Unbekannte uniqueId",
+			"tooManySwitches": "Zu viele Schalter"
 		},
 		"safety":{
 			"limitReached": "Es können keine weiteren Bedingungen hinzugefügt werden"

@@ -182,6 +182,7 @@ import { toast } from "vue3-toastify";
 import Card from "../Card.vue";
 import PWM from "../IOBase/PWM.vue";
 import Servo from "../IOBase/Servo.vue";
+import { gpioErrorKey } from "../../composables/gpioErrors";
 import { useValidator } from "../../composables/Validator";
 
 const { isGreaterThan, isNegative, isInvalidPin } = useValidator();
@@ -347,7 +348,8 @@ const handleStructuredError = (e) => {
       pinName = `Pin ${e.id}`;
   }
 
-  msg = pinName + ": " + props.t(`errors.gpioValidation.${e.error}`);
+  const key = gpioErrorKey(e.error);
+  msg = pinName + ": " + (key ? props.t(key) : String(e.error));
   errorResponseNotify(msg);
 };
 
