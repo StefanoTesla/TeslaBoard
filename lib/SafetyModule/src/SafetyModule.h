@@ -29,7 +29,6 @@ public:
     bool handlePacket(char* payload, Stream& out);
     void reportConditionState(int id, JsonObject status);
     int getConfiguredConditions(){return configuredConditions;}
-    void beginAlpaca(AsyncWebServer& server);
 
 protected:
     const char* schemaName() const override { return SAFETY_SCHEMA_NAME; }
@@ -70,9 +69,10 @@ private:
         DriverInfo  //just for alpaca
     };
 
-    SafetyCommandEnum parseCommand(const char* cmd);
+    SafetyCommandEnum parseUsbCommand(const char* cmd);
+    SafetyCommandEnum parseGetAlpacaCommand(const char* cmd);
+    SafetyCommandEnum parsePutAlpacaCommand(const char* cmd);
 
-    
     SafetyCommandEnum alpacaCmd = SafetyCommandEnum::Unknown;
 
     void handleAlpacaRequest(AsyncWebServerRequest* request);

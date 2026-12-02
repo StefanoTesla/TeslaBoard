@@ -3,11 +3,6 @@
 
 extern SafetyModule Safety;
 
-constexpr char SAFETY_ALPACA_PREFIX[] = "/api/v1/safetymonitor/0/";
-constexpr size_t SAFETY_ALPACA_PREFIX_LEN = sizeof(SAFETY_ALPACA_PREFIX) - 1;
-
-
-
 void SafetyApi() {
 
     #pragma region webApi
@@ -72,82 +67,7 @@ void SafetyApi() {
 
 
     #pragma endregion
-/*
-    #pragma region AlpachaManagement
 
- 
-    #pragma endregion
-
-    #pragma region AlpacaDevice
-
-
-
-    #pragma region connection
-
-    alpaca.on("/api/v1/safetymonitor/0/connect", HTTP_PUT, [](AsyncWebServerRequest *request) {
-            AsyncJsonResponse *response = prepareAlpacaResponse(request);
-            response->setLength();
-            request->send(response);
-    }).addMiddleware(&getAlpParams);
-
-    alpaca.on("/api/v1/safetymonitor/0/disconnect", HTTP_PUT, [](AsyncWebServerRequest *request) {
-            AsyncJsonResponse *response = prepareAlpacaResponse(request);
-
-            response->setLength();
-            request->send(response);
-    }).addMiddleware(&getAlpParams);
-
-    alpaca.on("/api/v1/safetymonitor/0/connecting", HTTP_GET, [](AsyncWebServerRequest *request) {
-        AsyncJsonResponse *response = prepareAlpacaResponse(request);
-        JsonObject doc = response->getRoot();
-
-        doc["Value"] = false;
-
-        request->send(response);
-    }).addMiddleware(&getAlpParams);
-
-    alpaca.on("/api/v1/safetymonitor/0/connected", HTTP_GET, [](AsyncWebServerRequest *request) {
-        AsyncJsonResponse *response = prepareAlpacaResponse(request);
-        JsonObject doc = response->getRoot();
-
-        doc["Value"] = Safety.isEnable();
-
-        response->setLength();
-        request->send(response);
-    }).addMiddleware(&getAlpParams);
-
-    alpaca.on("/api/v1/safetymonitor/0/connected", HTTP_PUT, [](AsyncWebServerRequest *request) {
-        AsyncJsonResponse *response = prepareAlpacaResponse(request);
-
-        response->setLength();
-        request->send(response);
-    }).addMiddleware(&getAlpParams);
-
-    #pragma endregion
-
-    alpaca.on("/api/v1/safetymonitor/0/devicestate", HTTP_GET, [](AsyncWebServerRequest *request) {
-        AsyncJsonResponse *response = prepareAlpacaResponse(request);
-        JsonObject doc = response->getRoot();
-        doc["isSafe"] = Safety.isSafe();
-
-        response->setLength();
-        request->send(response);
-    }).addMiddleware(&getAlpParams);
-*/
-    /* Methods not implemented:*/
-    /*
-    alpaca.on("/api/v1/safetymonitor/0/commandblind", HTTP_PUT, alpacaMethodNotImplemented).addMiddleware(&getAlpParams);
-    alpaca.on("/api/v1/safetymonitor/0/commandbool", HTTP_PUT, alpacaMethodNotImplemented).addMiddleware(&getAlpParams);
-    alpaca.on("/api/v1/safetymonitor/0/commandstring", HTTP_PUT,alpacaMethodNotImplemented).addMiddleware(&getAlpParams);
-    alpaca.on("/api/v1/safetymonitor/0/supportedactions", HTTP_GET, alpacaNoActions).addMiddleware(&getAlpParams);
-    alpaca.on("/api/v1/safetymonitor/0/action", HTTP_PUT, alpacaActionNotImplemented).addMiddleware(&getAlpParams);
-    */
-    #pragma endregion
-
-
-
-
-//alpaca.on(AsyncURIMatcher::prefix(SAFETY_ALPACA_PREFIX), HTTP_GET | HTTP_PUT, handleAlpacaSafetyMonitor).addMiddlewares({&resolveSafetyEndpoint, &getAlpParams});
 
 }
 #endif

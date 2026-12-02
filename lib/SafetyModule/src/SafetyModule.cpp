@@ -325,7 +325,7 @@ void SafetyModule::reportConditionState(int id, JsonObject status){
 
 #pragma region SERIAL
 
-SafetyModule::SafetyCommandEnum SafetyModule::parseCommand(const char* cmd) {
+SafetyModule::SafetyCommandEnum SafetyModule::parseUsbCommand(const char* cmd) {
     if (strcmp(cmd, "DEVICE_STATE") == 0)       return SafetyCommandEnum::DeviceState;
     if (strcmp(cmd, "IS_SAFE") == 0)            return SafetyCommandEnum::IsSafe;
     if (strcmp(cmd, "DESC") == 0)               return SafetyCommandEnum::Desc;
@@ -357,7 +357,7 @@ bool SafetyModule::handlePacket(char* payload, Stream& out) {
 
     SafetyCommandEnum command;
     LOGI("Command recived: %s", cmd);
-    command = parseCommand(cmd);
+    command = parseUsbCommand(cmd);
 
     if (command == SafetyCommandEnum::Unknown) {
         out.print("<SF:ERR:UNKNOW>");
@@ -434,38 +434,28 @@ bool SafetyModule::handlePacket(char* payload, Stream& out) {
 
 
 #pragma region ALPACA
-    SafetyModule::SafetyCommandEnum SafetyModule::parseAlpacaCommand(const char* subPath) {
-        switch(*subPath){
-            case 'i': 
-                    if (strcmp(subPath, "issafe") == 0)           return SafetyCommandEnum::IsSafe;
-                    if (strcmp(subPath, "interfaceversion") == 0)           return SafetyCommandEnum::IntVersion;
-                    break;
-            case 'a': 
-                    if (strcmp(subPath, "action") == 0)           return SafetyCommandEnum::Action;
-                    break;
-            case 'c': 
-                    if (strcmp(subPath, "connect") == 0)          return SafetyCommandEnum::Connect;
-                    if (strcmp(subPath, "connected") == 0)        return SafetyCommandEnum::Connected;
-                    if (strcmp(subPath, "connecting") == 0)       return SafetyCommandEnum::Connecting;
-                    if (strcmp(subPath, "commandblind") == 0)     return SafetyCommandEnum::CmdBlind;
-                    if (strcmp(subPath, "commandbool") == 0)      return SafetyCommandEnum::CmdBool;
-                    if (strcmp(subPath, "commandstring") == 0)    return SafetyCommandEnum::CmdString;
-                    break;
-            case 'd': 
-                    if (strcmp(subPath, "devicestate") == 0)      return SafetyCommandEnum::DeviceState;
-                    if (strcmp(subPath, "description") == 0)      return SafetyCommandEnum::Desc;
-                    if (strcmp(subPath, "disconnect") == 0)       return SafetyCommandEnum::Disconnect;
-                    if (strcmp(subPath, "driverversion") == 0)    return SafetyCommandEnum::DriverVersion;
-                    if (strcmp(subPath, "driverinfo") == 0)       return SafetyCommandEnum::DriverInfo;
-                    break;
-            case 'n': 
-                    if (strcmp(subPath, "name") == 0)             return SafetyCommandEnum::Name;
-                    break;
-            case 's': 
-                    if (strcmp(subPath, "supportedactions") == 0) return SafetyCommandEnum::SupportedActions;
-                    break;
 
-        }
+    SafetyModule::SafetyCommandEnum SafetyModule::parseGetAlpacaCommand(const char* subPath) {
+        if (strcmp(subPath, "issafe") == 0)           return SafetyCommandEnum::IsSafe;
+        if (strcmp(subPath, "devicestate") == 0)      return SafetyCommandEnum::DeviceState;
+        if (strcmp(subPath, "interfaceversion") == 0) return SafetyCommandEnum::IntVersion;
+        if (strcmp(subPath, "connected") == 0)        return SafetyCommandEnum::Connected;
+        if (strcmp(subPath, "description") == 0)      return SafetyCommandEnum::Desc;
+        if (strcmp(subPath, "driverversion") == 0)    return SafetyCommandEnum::DriverVersion;
+        if (strcmp(subPath, "driverinfo") == 0)       return SafetyCommandEnum::DriverInfo;
+        if (strcmp(subPath, "name") == 0)             return SafetyCommandEnum::Name;
+        if (strcmp(subPath, "supportedactions") == 0) return SafetyCommandEnum::SupportedActions;
+        return SafetyCommandEnum::Unknown;
+    }
+
+    SafetyModule::SafetyCommandEnum SafetyModule::parsePutAlpacaCommand(const char* subPath) {
+        if (strcmp(subPath, "action") == 0)           return SafetyCommandEnum::Action;
+        if (strcmp(subPath, "connect") == 0)          return SafetyCommandEnum::Connect;
+        if (strcmp(subPath, "connected") == 0)        return SafetyCommandEnum::Connected;
+        if (strcmp(subPath, "commandblind") == 0)     return SafetyCommandEnum::CmdBlind;
+        if (strcmp(subPath, "commandbool") == 0)      return SafetyCommandEnum::CmdBool;
+        if (strcmp(subPath, "commandstring") == 0)    return SafetyCommandEnum::CmdString;
+        if (strcmp(subPath, "disconnect") == 0)       return SafetyCommandEnum::Disconnect;
         return SafetyCommandEnum::Unknown;
     }
 
@@ -474,25 +464,24 @@ bool SafetyModule::handlePacket(char* payload, Stream& out) {
         constexpr char PREFIX[] = "/api/v1/safetymonitor/0/";
         const char* subPath = request->url().c_str() + (sizeof(PREFIX) - 1);
 
-        alpacaCmd = parseAlpacaCommand(subPath);
+        alpacaCmd = SafetyCommandEnum::Unknown;
+        
+        if(request->method() == HTTP_GET){
+            alpacaCmd = parseGetAlpacaCommand(subPath);
+        } else if (request->method() == HTTP_PUT){
+            alpacaCmd = parsePutAlpacaCommand(subPath);
+        }
+        
 
         if(alpacaCmd == SafetyCommandEnum::Unknown){
-            LOGE("Unknown");
-            request->send(404, "text/plain", "Ma caavoi??");
+            request->send(400, "application/json", "{\"ErrorMessage\":\"Unvalid Command\"}");
             return;
         }
-
-        WebRequestMethodComposite method = request->method();
-
-        bool isGetRequest = (method == HTTP_GET);
-        bool isPutRequest = (method == HTTP_PUT || HTTP_POST);
 
         AsyncJsonResponse* response = alpaca.prepareResponse(request);
         JsonObject doc = response->getRoot();
 
-        if(isGetRequest){
-
-            switch (alpacaCmd)
+        switch (alpacaCmd)
             {
             case SafetyCommandEnum::Connected:
                 doc["Value"] = isEnable();
@@ -522,34 +511,21 @@ bool SafetyModule::handlePacket(char* payload, Stream& out) {
                 doc["Value"].to<JsonArray>();
                 break;
 
-            default:
-                delete response;
-                request->send(404, "text/plain", "Ma caavoi??");
-                break;
-            }
-        } else if (isPutRequest){
-         switch (alpacaCmd)
-            {
-                case SafetyCommandEnum::Action :
+            case SafetyCommandEnum::Action :
                     return alpaca.actionNotImplemented(request);
-                case SafetyCommandEnum::CmdBlind :
-                case SafetyCommandEnum::CmdBool :
-                case SafetyCommandEnum::CmdString :
+            case SafetyCommandEnum::CmdBlind :
+            case SafetyCommandEnum::CmdBool :
+            case SafetyCommandEnum::CmdString :
                     return alpaca.cant(request);
-                    break;
-                case SafetyCommandEnum::Connect:
-                case SafetyCommandEnum::Connected:
-                case SafetyCommandEnum::Disconnect:
-                    break;
-                default:
-                    delete response;
-                    request->send(404, "text/plain", "Ma caavoi??");
-                    break;
+                
+            case SafetyCommandEnum::Connect:
+            case SafetyCommandEnum::Disconnect:
+                break;
+            default:
+                request->send(500, "application/json", "{\"ErrorMessage\":\"Missing command statement\"}");
+                return;
             }
 
-        } else {
-            request->send(500, "text/plain", "Ma caavoi??");
-        }
 
         response->setLength();
         request->send(response);
