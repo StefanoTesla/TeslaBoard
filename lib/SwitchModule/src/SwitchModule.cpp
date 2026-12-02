@@ -1198,18 +1198,13 @@ SwitchModule::SwitchCommandEnum SwitchModule::parsePutAlpacaCommand(const char* 
         if (strcmp(subPath, "commandstring") == 0)          return SwitchCommandEnum::CmdString;//common
     case 'd':
         if (strcmp(subPath, "disconnect") == 0)             return SwitchCommandEnum::Disconnect;//common
-    case 'f':
-
-    case 'o':
-
-    case 'p':
 
     case 's':
-              if (strcmp(subPath, "setasync") == 0)                     return SwitchCommandEnum::SetAsync;
-              if (strcmp(subPath, "setasyncvalue") == 0)                return SwitchCommandEnum::SetAsyncVal;
-              if (strcmp(subPath, "setswitch") == 0)                    return SwitchCommandEnum::SetValue;
-              if (strcmp(subPath, "setswitchname") == 0)                return SwitchCommandEnum::SetName;
-              if (strcmp(subPath, "setswitchvalue") == 0)                return SwitchCommandEnum::SetValue;
+        if (strcmp(subPath, "setasync") == 0)                     return SwitchCommandEnum::SetAsync;
+        if (strcmp(subPath, "setasyncvalue") == 0)                return SwitchCommandEnum::SetAsyncVal;
+        if (strcmp(subPath, "setswitch") == 0)                    return SwitchCommandEnum::Set;
+        if (strcmp(subPath, "setswitchname") == 0)                return SwitchCommandEnum::SetName;
+        if (strcmp(subPath, "setswitchvalue") == 0)                return SwitchCommandEnum::SetValue;
 
   }
  
@@ -1217,15 +1212,80 @@ SwitchModule::SwitchCommandEnum SwitchModule::parsePutAlpacaCommand(const char* 
 }
 
 void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
-    auto& alpaca = AlpacaModule::getInstance();
-    const char* subPath = request->url().c_str() + (sizeof(ALPACA_SW_PREFIX) - 1);
-    alpacaCmd = SwitchCommandEnum::Unknown;
+  auto& alpaca = AlpacaModule::getInstance();
+  const char* subPath = request->url().c_str() + (sizeof(ALPACA_SW_PREFIX) - 1);
+  alpacaCmd = SwitchCommandEnum::Unknown;
 
     
-    if(request->method() == HTTP_GET){
-        alpacaCmd = parseGetAlpacaCommand(subPath);
-    } else if (request->method() == HTTP_PUT){
-        alpacaCmd = parsePutAlpacaCommand(subPath);
-    }
+  if(request->method() == HTTP_GET){
+      alpacaCmd = parseGetAlpacaCommand(subPath);
+  } else if (request->method() == HTTP_PUT){
+      alpacaCmd = parsePutAlpacaCommand(subPath);
+  }
+
+  AsyncJsonResponse* response = alpaca.prepareResponse(request);
+  JsonObject doc = response->getRoot();
+
+  // commands that don't need id
+  bool found;
+  switch (alpacaCmd)
+  {
+  case SwitchCommandEnum::MaxSwitch:
+    doc["Value"]= configuredSwitches;
+    found = true;
+    break;
+    //commons
+  case SwitchCommandEnum::Connected:
+      doc["Value"] = isEnable();
+      found = true;
+      break;
+  case SwitchCommandEnum::Connecting:
+      doc["Value"] = false;
+      found = true;
+      break;
+  case SwitchCommandEnum::Desc:
+      doc["Value"] = "Switches handled by Stefano TeslaBoard";
+      found = true;
+      break;
+  case SwitchCommandEnum::DriverVersion:
+      doc["Value"] = "4.0.1";
+      found = true;
+      break;
+  case SwitchCommandEnum::DriverInfo:
+      doc["Value"] = "Dome driver with reduced RAM usage";
+      found = true;
+      break;
+  case SwitchCommandEnum::IntVersion:
+      doc["Value"] = 3;
+      found = true;
+      break;
+  case SwitchCommandEnum::Name:
+      doc["Value"] = getIdentifier() + " - TeslaBoard";
+      found = true;
+      break;
+  case SwitchCommandEnum::SupportedActions:
+      doc["Value"].to<JsonArray>();
+      found = true;
+      break;
+  case SwitchCommandEnum::Action :
+  case SwitchCommandEnum::CmdBlind :
+  case SwitchCommandEnum::CmdBool :
+  case SwitchCommandEnum::CmdString :
+      return alpaca.methodNotImplemented(request);
+      
+  case SwitchCommandEnum::Connect:
+  case SwitchCommandEnum::Disconnect:
+      found = true;
+      break;
+  default:
+    break;
+  }
+
+  if(found){
+    response->setLength();
+    request->send(response);
+    return;
+  }
+
   }
 #pragma endregion
