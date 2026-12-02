@@ -162,7 +162,6 @@ DomeModule::DomeCommandEnum DomeModule::parseUsbCommand(const char* cmd) {
   return DomeCommandEnum::Unknown;
 }
 
-#pragma region Serial
 
 bool DomeModule::handlePacket(char* payload, Stream& out) {
     char* saveptr = nullptr;
@@ -415,6 +414,7 @@ DomeModule::DomeCommandEnum DomeModule::parsePutAlpacaCommand(const char* subPat
  
   return DomeCommandEnum::Unknown;
 }
+
 void DomeModule::handleAlpacaRequest(AsyncWebServerRequest* request){
     auto& alpaca = AlpacaModule::getInstance();
     const char* subPath = request->url().c_str() + (sizeof(ALPACA_DOME_PREFIX) - 1);

@@ -13,6 +13,7 @@
 #include <PWMManager.h>
 #include <BaseModule.h>
 #include <NVSManager.h>
+#include "AlpacaModule.h"
 
 #define SWITCH_SCHEMA_VERSION 1
 #define SWITCH_SCHEMA_NAME "switchcfg"
@@ -54,6 +55,7 @@ protected:
   const char* defaultIdentifier() const override { return "Switch"; }
   void initSecondaryData() override;
   void loadSecondaryData() override;
+  void onAfterFullLoad() override;
   void appendSecondaryConfig(JsonObject dest) override;
   bool validateSecondaryConfig(const JsonObject &toBeValidated, JsonObject response) override;
   void storeSecondaryConfig(const JsonObject &toBeStored) override;
@@ -80,7 +82,7 @@ private:
 
   bool uidAlreadyUsedInOldConfiguration(const char* uid, int exceptIndex) const;
 
-  enum class SwitchSerialCommand : uint8_t {
+  enum class SwitchCommandEnum : uint8_t {
     Unknown = 0,
     MaxSwitch,
     Desc,
@@ -111,10 +113,19 @@ private:
     SetDesc,
     SetValue,
     Step,
-    DeviceState
+    DeviceState,
+    DriverVersion, //just for alpaca
+    DriverInfo  //just for alpaca
   };
 
-  SwitchSerialCommand parseCommand(const char* cmd);        
+  SwitchCommandEnum parseUsbCommand(const char* cmd);     
+  
+  SwitchCommandEnum parseGetAlpacaCommand(const char* cmd);
+  SwitchCommandEnum parsePutAlpacaCommand(const char* cmd);
+
+  SwitchCommandEnum alpacaCmd = SwitchCommandEnum::Unknown;
+
+  void handleAlpacaRequest(AsyncWebServerRequest* request);
 };
 
 #endif

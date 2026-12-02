@@ -1,0 +1,40 @@
+info:
+  name: setswitchvalue
+  type: http
+  seq: 15
+
+http:
+  method: PUT
+  url: "{{IP_ADDR}}:4567/api/v1/{{MOD_URL}}/0/statechangecomplete"
+  body:
+    type: multipart-form
+    data:
+      - name: id
+        type: text
+        value: "0"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Stato valido", function () {
+          expect(res.getStatus()).to.be.equal(200);
+        });
+
+        const data = res.getBody();
+
+        test("Riporta errore 1024", function () {
+          expect(data.ErrorNumber).to.be.equal(1024);
+        });
+
+        test("Riporta metodo non implementato", function () {
+          expect(data.ErrorMessage).to.be.equal("Method not implemented");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

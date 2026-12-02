@@ -15,6 +15,8 @@
   #define LOGW(...) do {} while (0)
   #define LOGE(...) ESP_LOGE(LOG_TAG, __VA_ARGS__)
 #endif
+
+#define ALPACA_SW_PREFIX "/api/v1/switch/0/"
 char SwitchModule::_deviceStateBuffer[512];
 
 #pragma region Configuration
@@ -426,6 +428,17 @@ void SwitchModule::checkIfRebootNeeded(int newId, Type type, const JsonObject& s
     LOGV("Switch %d: soft changes only", newId);
 }
 
+
+
+/* before begin ends setup alpaca routes*/
+void SwitchModule::onAfterFullLoad(){
+    auto& alpaca = AlpacaModule::getInstance();
+
+    alpaca.getServer().on(AsyncURIMatcher::prefix(ALPACA_SW_PREFIX), HTTP_GET | HTTP_PUT, [this](AsyncWebServerRequest* request) 
+        { this->handleAlpacaRequest(request); }).addMiddleware(&getParams);
+}
+
+
 #pragma endregion
 
 void SwitchModule::loop() {
@@ -762,39 +775,39 @@ int SwitchModule::findSwitchByUid( const char* uid ) const {
 #pragma region Serial
 
 /* SERIAL MANAGER */
-SwitchModule::SwitchSerialCommand SwitchModule::parseCommand(const char* cmd) {
-  if (strcmp(cmd, "MAX_SWITCH") == 0)      return SwitchSerialCommand::MaxSwitch;
-  if (strcmp(cmd, "DESC") == 0)           return SwitchSerialCommand::Desc;
-  if (strcmp(cmd, "INT_VRS") == 0)        return SwitchSerialCommand::IntVersion;
-  if (strcmp(cmd, "NAME") == 0)           return SwitchSerialCommand::Name;
-  if (strcmp(cmd, "SUP_ACTIONS") == 0)    return SwitchSerialCommand::SupportedActions;
-  if (strcmp(cmd, "ACTION") == 0)         return SwitchSerialCommand::Action;
-  if (strcmp(cmd, "CAN_ASYNC") == 0)      return SwitchSerialCommand::CanAsync;
-  if (strcmp(cmd, "CANC_ASYNC") == 0)     return SwitchSerialCommand::CancelAsync;
-  if (strcmp(cmd, "CAN_WRITE") == 0)      return SwitchSerialCommand::CanWrite;
-  if (strcmp(cmd, "CMD_BLIND") == 0)      return SwitchSerialCommand::CmdBlind;
-  if (strcmp(cmd, "CMD_BOOL") == 0)       return SwitchSerialCommand::CmdBool;
-  if (strcmp(cmd, "CMD_STRING") == 0)     return SwitchSerialCommand::CmdString;
-  if (strcmp(cmd, "CONNECT") == 0)        return SwitchSerialCommand::Connect;
-  if (strcmp(cmd, "CONNECTING") == 0)        return SwitchSerialCommand::Connecting;
-  if (strcmp(cmd, "DISCONNECT") == 0)     return SwitchSerialCommand::Disconnect;
-  if (strcmp(cmd, "CONNECTED") == 0)     return SwitchSerialCommand::Connected;
-  if (strcmp(cmd, "GET_SWITCH_VALUE") == 0) return SwitchSerialCommand::GetSwitchValue;
-  if (strcmp(cmd, "GET_SWITCH_DESC") == 0)  return SwitchSerialCommand::GetSwitchDesc;
-  if (strcmp(cmd, "GET_SWITCH_NAME") == 0)  return SwitchSerialCommand::GetSwitchName;
-  if (strcmp(cmd, "GET_SWITCH_MAX") == 0)   return SwitchSerialCommand::GetSwitchMax;
-  if (strcmp(cmd, "GET_SWITCH_MIN") == 0)   return SwitchSerialCommand::GetSwitchMin;
-  if (strcmp(cmd, "SET_ASYNC") == 0)      return SwitchSerialCommand::SetAsync;
-  if (strcmp(cmd, "SET_ASYNC_VAL") == 0)  return SwitchSerialCommand::SetAsyncVal;
-  if (strcmp(cmd, "STATE_CHANGE_OK") == 0)  return SwitchSerialCommand::StateChangeComplete;
-  if (strcmp(cmd, "SET") == 0)            return SwitchSerialCommand::Set;
-  if (strcmp(cmd, "SET_NAME") == 0)       return SwitchSerialCommand::SetName;
-  if (strcmp(cmd, "SET_DESC") == 0)       return SwitchSerialCommand::SetDesc;
-  if (strcmp(cmd, "SET_VALUE") == 0)      return SwitchSerialCommand::SetValue;
-  if (strcmp(cmd, "STEP") == 0)           return SwitchSerialCommand::Step;
-  if (strcmp(cmd, "DEVICE_STATE") == 0)     return SwitchSerialCommand::DeviceState;
+SwitchModule::SwitchCommandEnum SwitchModule::parseUsbCommand(const char* cmd) {
+  if (strcmp(cmd, "MAX_SWITCH") == 0)         return SwitchCommandEnum::MaxSwitch;
+  if (strcmp(cmd, "DESC") == 0)               return SwitchCommandEnum::Desc;
+  if (strcmp(cmd, "INT_VRS") == 0)            return SwitchCommandEnum::IntVersion;
+  if (strcmp(cmd, "NAME") == 0)               return SwitchCommandEnum::Name;
+  if (strcmp(cmd, "SUP_ACTIONS") == 0)        return SwitchCommandEnum::SupportedActions;
+  if (strcmp(cmd, "ACTION") == 0)             return SwitchCommandEnum::Action;
+  if (strcmp(cmd, "CAN_ASYNC") == 0)          return SwitchCommandEnum::CanAsync;
+  if (strcmp(cmd, "CANC_ASYNC") == 0)         return SwitchCommandEnum::CancelAsync;
+  if (strcmp(cmd, "CAN_WRITE") == 0)          return SwitchCommandEnum::CanWrite;
+  if (strcmp(cmd, "CMD_BLIND") == 0)          return SwitchCommandEnum::CmdBlind;
+  if (strcmp(cmd, "CMD_BOOL") == 0)           return SwitchCommandEnum::CmdBool;
+  if (strcmp(cmd, "CMD_STRING") == 0)         return SwitchCommandEnum::CmdString;
+  if (strcmp(cmd, "CONNECT") == 0)            return SwitchCommandEnum::Connect;
+  if (strcmp(cmd, "CONNECTING") == 0)         return SwitchCommandEnum::Connecting;
+  if (strcmp(cmd, "DISCONNECT") == 0)         return SwitchCommandEnum::Disconnect;
+  if (strcmp(cmd, "CONNECTED") == 0)          return SwitchCommandEnum::Connected;
+  if (strcmp(cmd, "GET_SWITCH_VALUE") == 0)   return SwitchCommandEnum::GetSwitchValue;
+  if (strcmp(cmd, "GET_SWITCH_DESC") == 0)    return SwitchCommandEnum::GetSwitchDesc;
+  if (strcmp(cmd, "GET_SWITCH_NAME") == 0)    return SwitchCommandEnum::GetSwitchName;
+  if (strcmp(cmd, "GET_SWITCH_MAX") == 0)     return SwitchCommandEnum::GetSwitchMax;
+  if (strcmp(cmd, "GET_SWITCH_MIN") == 0)     return SwitchCommandEnum::GetSwitchMin;
+  if (strcmp(cmd, "SET_ASYNC") == 0)          return SwitchCommandEnum::SetAsync;
+  if (strcmp(cmd, "SET_ASYNC_VAL") == 0)      return SwitchCommandEnum::SetAsyncVal;
+  if (strcmp(cmd, "STATE_CHANGE_OK") == 0)    return SwitchCommandEnum::StateChangeComplete;
+  if (strcmp(cmd, "SET") == 0)                return SwitchCommandEnum::Set;
+  if (strcmp(cmd, "SET_NAME") == 0)           return SwitchCommandEnum::SetName;
+  if (strcmp(cmd, "SET_DESC") == 0)           return SwitchCommandEnum::SetDesc;
+  if (strcmp(cmd, "SET_VALUE") == 0)          return SwitchCommandEnum::SetValue;
+  if (strcmp(cmd, "STEP") == 0)               return SwitchCommandEnum::Step;
+  if (strcmp(cmd, "DEVICE_STATE") == 0)       return SwitchCommandEnum::DeviceState;
 
-  return SwitchSerialCommand::Unknown;
+  return SwitchCommandEnum::Unknown;
 }
 
 bool SwitchModule::handlePacket(char* payload, Stream& out) {
@@ -811,13 +824,13 @@ bool SwitchModule::handlePacket(char* payload, Stream& out) {
       return false;
     }
 
-    SwitchSerialCommand command;
+    SwitchCommandEnum command;
     LOGI("Command received: %s", cmd ? cmd : "(null)");
-    command = parseCommand(cmd);
+    command = parseUsbCommand(cmd);
     /*
     If command is not listed return the error
     */
-    if (command == SwitchSerialCommand::Unknown) {
+    if (command == SwitchCommandEnum::Unknown) {
       out.print("<SW:ERR:UNKNOW>");
       return false;
     }
@@ -827,54 +840,54 @@ bool SwitchModule::handlePacket(char* payload, Stream& out) {
     
     switch (command){
 
-      case SwitchSerialCommand::MaxSwitch:
+      case SwitchCommandEnum::MaxSwitch:
         out.print("<SW:");
         out.print(getConfiguredSwitch());
         out.print(">");
         return true;
 
-      case SwitchSerialCommand::Desc:
+      case SwitchCommandEnum::Desc:
         out.print("<SW:OK:Switch - TeslaBoard 4.0>");
         return true;
 
-      case SwitchSerialCommand::IntVersion:
+      case SwitchCommandEnum::IntVersion:
         out.print("<3>");
         return true;
 
-      case SwitchSerialCommand::Name:
+      case SwitchCommandEnum::Name:
         out.print("<SW:");
         out.print(getIdentifier());
         out.print(">");
         return true;
 
-      case SwitchSerialCommand::Connect:
-      case SwitchSerialCommand::Disconnect:
+      case SwitchCommandEnum::Connect:
+      case SwitchCommandEnum::Disconnect:
         out.print("<SW:OK>");
         return true;
 
-      case SwitchSerialCommand::Connected:
+      case SwitchCommandEnum::Connected:
         out.print("<SW:true>");
         return true;
 
-      case SwitchSerialCommand::Connecting:
+      case SwitchCommandEnum::Connecting:
         out.print("<SW:false>");
         return true;
-      case SwitchSerialCommand::SupportedActions:
+      case SwitchCommandEnum::SupportedActions:
         out.print("<SW:>");
         return true;
 
       /* Not Implemented metods/property*/
-      case SwitchSerialCommand::Action:
-      case SwitchSerialCommand::CmdBlind:
-      case SwitchSerialCommand::CmdBool:
-      case SwitchSerialCommand::CmdString:
-      case SwitchSerialCommand::SetName:
-      case SwitchSerialCommand::SetDesc:
-      case  SwitchSerialCommand::CancelAsync: //va fatto, non è corretto così
+      case SwitchCommandEnum::Action:
+      case SwitchCommandEnum::CmdBlind:
+      case SwitchCommandEnum::CmdBool:
+      case SwitchCommandEnum::CmdString:
+      case SwitchCommandEnum::SetName:
+      case SwitchCommandEnum::SetDesc:
+      case  SwitchCommandEnum::CancelAsync: //va fatto, non è corretto così
         out.print("<SW:ERR:NOT_IMPL_METHOD>");
         return true;
 
-      case SwitchSerialCommand::DeviceState:
+      case SwitchCommandEnum::DeviceState:
       {
         _deviceStateBuffer[0] = '\0'; 
         int offset = 0;
@@ -956,7 +969,7 @@ bool SwitchModule::handlePacket(char* payload, Stream& out) {
 
     switch (command){
 
-      case  SwitchSerialCommand::CanAsync:
+      case  SwitchCommandEnum::CanAsync:
         if(isWritable(id)==1){
           out.print("<SW:TRUE>");
         } else {
@@ -964,47 +977,47 @@ bool SwitchModule::handlePacket(char* payload, Stream& out) {
         }
         return true;
 
-      case SwitchSerialCommand::GetSwitchName:
+      case SwitchCommandEnum::GetSwitchName:
         out.print("<SW:");
         out.print(Switches[id]->getName());
         out.print(">");
         return true;
 
-      case SwitchSerialCommand::GetSwitchDesc:
+      case SwitchCommandEnum::GetSwitchDesc:
         out.print("<SW:");
         out.print(Switches[id]->getDescription());
         out.print(">");
         return true;
 
-      case SwitchSerialCommand::GetSwitchMin:
+      case SwitchCommandEnum::GetSwitchMin:
         out.print("<SW:");
         out.print(Switches[id]->getMin());
         out.print(">");
         return true;
 
-      case SwitchSerialCommand::GetSwitchMax:
+      case SwitchCommandEnum::GetSwitchMax:
         out.print("<SW:");
         out.print(Switches[id]->getMax());
         out.print(">");
         return true;
 
-      case SwitchSerialCommand::Step:
+      case SwitchCommandEnum::Step:
         out.print("<SW:1>");
         return true;
 
-      case SwitchSerialCommand::CanWrite:
+      case SwitchCommandEnum::CanWrite:
         if(isWritable(id) == 1){
           out.print("<SW:true>");
         } else {
           out.print("<SW:false>");
         }
         return true;
-      case SwitchSerialCommand::GetSwitchValue:
+      case SwitchCommandEnum::GetSwitchValue:
         out.print("<SW:");
         out.print(Switches[id]->status());
         out.print(">");
         return true;
-      case SwitchSerialCommand::StateChangeComplete:
+      case SwitchCommandEnum::StateChangeComplete:
         if(Switches[id]->getType() == Type::Servo){
           if(getServoIsMoving(id) == 1){
             out.print("<SW:false>");
@@ -1036,8 +1049,8 @@ bool SwitchModule::handlePacket(char* payload, Stream& out) {
 
     switch (command){
 
-      case SwitchSerialCommand::SetAsync:
-      case SwitchSerialCommand::Set:
+      case SwitchCommandEnum::SetAsync:
+      case SwitchCommandEnum::Set:
         stateStr = strtok_r(nullptr, ":", &saveptr);
         if (stateStr == nullptr) {
           out.print("<SW:ERR:STATE_NULLPTR>");
@@ -1075,8 +1088,8 @@ bool SwitchModule::handlePacket(char* payload, Stream& out) {
 
     switch (command){
 
-      case SwitchSerialCommand::SetAsyncVal:
-      case SwitchSerialCommand::SetValue:
+      case SwitchCommandEnum::SetAsyncVal:
+      case SwitchCommandEnum::SetValue:
         valueStr = strtok_r(nullptr, ":", &saveptr);
         if (valueStr == nullptr || *valueStr == '\0') {
           out.print("<SW:ERR:VALUE_NULLPTR>");
@@ -1122,4 +1135,97 @@ bool SwitchModule::handlePacket(char* payload, Stream& out) {
     return false;
   }
 
-  #pragma endregion
+
+#pragma endregion
+
+#pragma region Alpaca
+
+SwitchModule::SwitchCommandEnum SwitchModule::parseGetAlpacaCommand(const char* subPath) {
+  switch (*subPath)
+  {
+  case 'a':
+
+    break;
+  case 'c':
+            if (strcmp(subPath, "canasync") == 0)               return SwitchCommandEnum::CanAsync;
+            if (strcmp(subPath, "canwrite") == 0)               return SwitchCommandEnum::CanWrite;
+            if (strcmp(subPath, "connected") == 0)          return SwitchCommandEnum::Connected;//common
+            if (strcmp(subPath, "connecting") == 0)         return SwitchCommandEnum::Connecting;//common
+    break;
+  case 'd':
+            if (strcmp(subPath, "devicestate") == 0)        return SwitchCommandEnum::DeviceState;
+            if (strcmp(subPath, "description") == 0)        return SwitchCommandEnum::Desc;//common
+            if (strcmp(subPath, "driverversion") == 0)      return SwitchCommandEnum::DriverVersion;//common
+            if (strcmp(subPath, "driverinfo") == 0)         return SwitchCommandEnum::DriverInfo;//common
+    break;
+  case 'g':
+            if (strcmp(subPath, "getswitch") == 0)   return SwitchCommandEnum::GetSwitchValue; //!!!!!
+            if (strcmp(subPath, "getswitchdescription") == 0)   return SwitchCommandEnum::GetSwitchDesc;
+            if (strcmp(subPath, "getswitchname") == 0)   return SwitchCommandEnum::GetSwitchName;
+            if (strcmp(subPath, "getswitchvalue") == 0)   return SwitchCommandEnum::GetSwitchValue;
+    break;
+  case 'i':
+            if (strcmp(subPath, "interfaceversion") == 0)   return SwitchCommandEnum::IntVersion; //common
+    break;
+  case 'm':
+            if (strcmp(subPath, "maxswitch") == 0)                    return SwitchCommandEnum::MaxSwitch;
+            if (strcmp(subPath, "minswitchvalue") == 0)               return SwitchCommandEnum::GetSwitchMin;
+            if (strcmp(subPath, "maxswitchvalue") == 0)               return SwitchCommandEnum::GetSwitchMax;
+    break;
+
+  case 's':
+            if (strcmp(subPath, "supportedactions") == 0)   return SwitchCommandEnum::SupportedActions;//common
+    break;
+  case 'n':
+            if (strcmp(subPath, "name") == 0)               return SwitchCommandEnum::Name;//common
+    break;
+    
+  }
+    return SwitchCommandEnum::Unknown;
+}
+
+SwitchModule::SwitchCommandEnum SwitchModule::parsePutAlpacaCommand(const char* subPath) {
+  switch(*subPath)
+  {
+    case 'a':
+
+        if (strcmp(subPath, "action") == 0)                 return SwitchCommandEnum::Action;//common
+    case 'c':
+        if (strcmp(subPath, "connect") == 0)                return SwitchCommandEnum::Connect;//common
+        if (strcmp(subPath, "connected") == 0)              return SwitchCommandEnum::Connected;//common
+        if (strcmp(subPath, "commandblind") == 0)           return SwitchCommandEnum::CmdBlind;//common
+        if (strcmp(subPath, "commandbool") == 0)            return SwitchCommandEnum::CmdBool;//common
+        if (strcmp(subPath, "commandstring") == 0)          return SwitchCommandEnum::CmdString;//common
+    case 'd':
+        if (strcmp(subPath, "disconnect") == 0)             return SwitchCommandEnum::Disconnect;//common
+    case 'f':
+
+    case 'o':
+
+    case 'p':
+
+    case 's':
+              if (strcmp(subPath, "setasync") == 0)                     return SwitchCommandEnum::SetAsync;
+              if (strcmp(subPath, "setasyncvalue") == 0)                return SwitchCommandEnum::SetAsyncVal;
+              if (strcmp(subPath, "setswitch") == 0)                    return SwitchCommandEnum::SetValue;
+              if (strcmp(subPath, "setswitchname") == 0)                return SwitchCommandEnum::SetName;
+              if (strcmp(subPath, "setswitchvalue") == 0)                return SwitchCommandEnum::SetValue;
+
+  }
+ 
+  return SwitchCommandEnum::Unknown;
+}
+
+void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
+    auto& alpaca = AlpacaModule::getInstance();
+    const char* subPath = request->url().c_str() + (sizeof(ALPACA_SW_PREFIX) - 1);
+    alpacaCmd = SwitchCommandEnum::Unknown;
+
+    
+    if(request->method() == HTTP_GET){
+        alpacaCmd = parseGetAlpacaCommand(subPath);
+    } else if (request->method() == HTTP_PUT){
+        alpacaCmd = parsePutAlpacaCommand(subPath);
+    }
+  }
+#pragma endregion

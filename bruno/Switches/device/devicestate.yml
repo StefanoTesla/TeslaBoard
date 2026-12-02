@@ -1,0 +1,37 @@
+info:
+  name: devicestate
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{IP_ADDR}}:4567/api/v1/{{MOD_URL}}/0/devicestate?ClientTransactionID=10"
+  params:
+    - name: ClientTransactionID
+      value: "10"
+      type: query
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Stato valido", function () {
+          expect(res.getStatus()).to.be.equal(200);
+        })
+
+        const data = res.getBody();
+
+        test("ShutterStatus e Slewing sono presenti", () => {
+          const names = data.Value.map(item => item.Name);
+
+          expect(names).to.include("CalibratorState");
+          expect(names).to.include("CoverState");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -1,0 +1,4 @@
+name: ulr
+variables:
+  - name: MOD_URL
+    value: switch
