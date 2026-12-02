@@ -1227,7 +1227,7 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
   JsonObject doc = response->getRoot();
 
   // commands that don't need id
-  bool found;
+  bool found = false;
   switch (alpacaCmd)
   {
   case SwitchCommandEnum::MaxSwitch:
