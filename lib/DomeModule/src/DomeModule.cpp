@@ -15,6 +15,7 @@
   #define LOGW(...) do {} while (0)
   #define LOGE(...) ESP_LOGE(LOG_TAG, __VA_ARGS__)
 #endif
+#define ALPACA_DOME_PREFIX "/api/v1/dome/0/"
 
 #pragma region Configuration
 /* here we write additional data if nvs was empty*/
@@ -97,7 +98,7 @@ void DomeModule::storeSecondaryConfig(const JsonObject &toBeStored) {
 void DomeModule::onAfterFullLoad(){
     auto& alpaca = AlpacaModule::getInstance();
 
-    alpaca.getServer().on(AsyncURIMatcher::prefix("/api/v1/dome/0/"), HTTP_GET | HTTP_PUT, [this](AsyncWebServerRequest* request) 
+    alpaca.getServer().on(AsyncURIMatcher::prefix("ALPACA_DOME_PREFIX"), HTTP_GET | HTTP_PUT, [this](AsyncWebServerRequest* request) 
         { this->handleAlpacaRequest(request); }).addMiddleware(&getParams);
 }
 
@@ -416,8 +417,7 @@ DomeModule::DomeCommandEnum DomeModule::parsePutAlpacaCommand(const char* subPat
 }
 void DomeModule::handleAlpacaRequest(AsyncWebServerRequest* request){
     auto& alpaca = AlpacaModule::getInstance();
-    constexpr char PREFIX[] = "/api/v1/dome/0/";
-    const char* subPath = request->url().c_str() + (sizeof(PREFIX) - 1);
+    const char* subPath = request->url().c_str() + (sizeof(ALPACA_DOME_PREFIX) - 1);
     alpacaCmd = DomeCommandEnum::Unknown;
     
     if(request->method() == HTTP_GET){

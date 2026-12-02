@@ -18,6 +18,8 @@
   #define LOGE(...) ESP_LOGE(LOG_TAG, __VA_ARGS__)
 #endif
 
+#define ALPACA_SAFETY_PREFIX "/api/v1/safetymonitor/0/"
+
 #pragma region Configuration
 /* here we write additional data if nvs was empty*/
 void SafetyModule::initSecondaryData() {
@@ -285,7 +287,7 @@ void SafetyModule::storeSecondaryConfig(const JsonObject& toBeStored) {
 void SafetyModule::onAfterFullLoad(){
     auto& alpaca = AlpacaModule::getInstance();
 
-    alpaca.getServer().on(AsyncURIMatcher::prefix("/api/v1/safetymonitor/0/"), HTTP_GET | HTTP_PUT, [this](AsyncWebServerRequest* request) 
+    alpaca.getServer().on(AsyncURIMatcher::prefix(ALPACA_SAFETY_PREFIX), HTTP_GET | HTTP_PUT, [this](AsyncWebServerRequest* request) 
         { this->handleAlpacaRequest(request); }).addMiddleware(&getParams);
 }
 #pragma endregion
@@ -466,8 +468,7 @@ bool SafetyModule::handlePacket(char* payload, Stream& out) {
 
     void SafetyModule::handleAlpacaRequest(AsyncWebServerRequest* request){
         auto& alpaca = AlpacaModule::getInstance();
-        constexpr char PREFIX[] = "/api/v1/safetymonitor/0/";
-        const char* subPath = request->url().c_str() + (sizeof(PREFIX) - 1);
+        const char* subPath = request->url().c_str() + (sizeof(ALPACA_SAFETY_PREFIX) - 1);
 
         alpacaCmd = SafetyCommandEnum::Unknown;
         

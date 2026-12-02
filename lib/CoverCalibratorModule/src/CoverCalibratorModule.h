@@ -8,9 +8,12 @@
 #include <PWMManager.h>
 #include <BaseModule.h>
 #include <NVSManager.h>
+#include "AlpacaModule.h"
 
 #define COVERC_SCHEMA_VERSION 1
 #define COVERC_SCHEMA_NAME "cccfg"
+
+
 
 class CoverCalibratorModule : public BaseModule {
 public:
@@ -36,11 +39,12 @@ protected:
     bool validateSecondaryConfig(const JsonObject &toBeValidated, JsonObject response) override;
     void storeSecondaryConfig(const JsonObject &toBeStored) override;
     bool applySchemaUpgradeStep(uint16_t currentVersion) override;
+    void onAfterFullLoad() override;
 
 private:
     PWMManager* chMgr;
     
-    enum class CCSerialCommand : uint8_t {
+    enum class CCCommandEnum : uint8_t {
         Unknown = 0,
         Desc,
         IntVersion,
@@ -65,15 +69,21 @@ private:
         CoverState,
         CloseCover,
         OpenCover,
-        HaltCover
+        HaltCover,
+        DriverVersion,
+        DriverInfo
   };
 
-  CCSerialCommand parseCommand(const char* cmd);  
+  CCCommandEnum parseUsbCommand(const char* cmd);  
+  CCCommandEnum parseGetAlpacaCommand(const char* cmd);
+  CCCommandEnum parsePutAlpacaCommand(const char* cmd);
 
+  CCCommandEnum alpacaCmd = CCCommandEnum::Unknown;
 
-  bool isCalibratorCommand(CCSerialCommand cmd);
-  bool isCoverCommand(CCSerialCommand cmd);
+  void handleAlpacaRequest(AsyncWebServerRequest* request);
 
 };
 
 #endif
+
+

@@ -38,7 +38,7 @@ void AlpacaModule::paramsMiddleware(AsyncWebServerRequest* request, ArMiddleware
     if (strcasecmp(name, "value") == 0)      { request->setAttribute("value", val); continue; }
     if (strcasecmp(name, "brightness") == 0) { request->setAttribute("brightness", val); continue; }
     if (strcasecmp(name, "state") == 0) {
-      if (strcasecmp(val, "true") == 0)       request->setAttribute("state", static_cast<long>(1));
+    if (strcasecmp(val, "true") == 0)       request->setAttribute("state", static_cast<long>(1));
       else if (strcasecmp(val, "false") == 0) request->setAttribute("state", static_cast<long>(0));
     }
   }
