@@ -1,0 +1,34 @@
+info:
+  name: interfaceVersion
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{IP_ADDR}}:4567/api/v1/{{MOD_URL}}/0/interfaceversion"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Stato valido", function () {
+          expect(res.getStatus()).to.be.equal(200);
+        });
+
+        const data = res.getBody();
+
+        test("Nessun errore", function () {
+          expect(data.ErrorNumber).to.be.equal(0);
+        });
+
+        test("Interfaccia 3", function () {
+          expect(data.Value).to.be.equal(3);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

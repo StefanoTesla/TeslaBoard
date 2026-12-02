@@ -1,0 +1,28 @@
+info:
+  name: commandstring
+  type: http
+  seq: 8
+
+http:
+  method: PUT
+  url: "{{IP_ADDR}}:4567/api/v1/{{MOD_URL}}/0/commandstring?ClientTransactionID=10"
+  params:
+    - name: ClientTransactionID
+      value: "10"
+      type: query
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Stato valido", function () {
+          expect(res.getStatus()).to.be.equal(200);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -283,7 +283,6 @@ void SafetyModule::storeSecondaryConfig(const JsonObject& toBeStored) {
 
 /* before begin ends setup alpaca routes*/
 void SafetyModule::onAfterFullLoad(){
-    LOGE("Begin concluso, daje");
     auto& alpaca = AlpacaModule::getInstance();
 
     alpaca.getServer().on(AsyncURIMatcher::prefix("/api/v1/safetymonitor/0/"), HTTP_GET | HTTP_PUT, [this](AsyncWebServerRequest* request) 
@@ -323,7 +322,8 @@ void SafetyModule::reportConditionState(int id, JsonObject status){
 }
 
 
-#pragma region SERIAL
+#pragma region Serial
+
 
 SafetyModule::SafetyCommandEnum SafetyModule::parseUsbCommand(const char* cmd) {
     if (strcmp(cmd, "DEVICE_STATE") == 0)       return SafetyCommandEnum::DeviceState;
@@ -429,17 +429,22 @@ bool SafetyModule::handlePacket(char* payload, Stream& out) {
     out.print("<SF:ERR:UNKNOWN_CMD>");
     return false;
 
-    #pragma endregion
+    
 }
 
 
-#pragma region ALPACA
+#pragma endregion
+
+
+#pragma region Alpaca
+
 
     SafetyModule::SafetyCommandEnum SafetyModule::parseGetAlpacaCommand(const char* subPath) {
         if (strcmp(subPath, "issafe") == 0)           return SafetyCommandEnum::IsSafe;
         if (strcmp(subPath, "devicestate") == 0)      return SafetyCommandEnum::DeviceState;
         if (strcmp(subPath, "interfaceversion") == 0) return SafetyCommandEnum::IntVersion;
         if (strcmp(subPath, "connected") == 0)        return SafetyCommandEnum::Connected;
+        if (strcmp(subPath, "connecting") == 0)        return SafetyCommandEnum::Connecting;
         if (strcmp(subPath, "description") == 0)      return SafetyCommandEnum::Desc;
         if (strcmp(subPath, "driverversion") == 0)    return SafetyCommandEnum::DriverVersion;
         if (strcmp(subPath, "driverinfo") == 0)       return SafetyCommandEnum::DriverInfo;
@@ -507,16 +512,24 @@ bool SafetyModule::handlePacket(char* payload, Stream& out) {
             case SafetyCommandEnum::IsSafe:
                 doc["Value"] = isSafe();
                 break;
+            case SafetyCommandEnum::DeviceState:
+                {
+                JsonArray valueArray = doc["Value"].to<JsonArray>();
+                JsonObject safeObj = valueArray.add<JsonObject>();
+                safeObj["Name"] = "IsSafe";
+                safeObj["Value"] = isSafe();
+                }
+                break;
+                
             case SafetyCommandEnum::SupportedActions:
                 doc["Value"].to<JsonArray>();
                 break;
 
-            case SafetyCommandEnum::Action :
-                    return alpaca.actionNotImplemented(request);
+            case SafetyCommandEnum::Action:
             case SafetyCommandEnum::CmdBlind :
             case SafetyCommandEnum::CmdBool :
             case SafetyCommandEnum::CmdString :
-                    return alpaca.cant(request);
+                    return alpaca.methodNotImplemented(request);
                 
             case SafetyCommandEnum::Connect:
             case SafetyCommandEnum::Disconnect:

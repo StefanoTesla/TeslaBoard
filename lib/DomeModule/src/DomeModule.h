@@ -7,6 +7,7 @@
 #include "esp_log.h"
 #include <NVSManager.h>
 #include <BaseModule.h>
+#include "AlpacaModule.h"
 
 #define DOME_SCHEMA_VERSION 1
 #define DOME_SCHEMA_NAME "domecfg"
@@ -26,6 +27,7 @@ protected:
     const char* defaultIdentifier() const override { return "Dome"; }
     void initSecondaryData() override;
     void loadSecondaryData() override;
+    void onAfterFullLoad() override;
     void appendSecondaryConfig(JsonObject dest) override;
     bool validateSecondaryConfig(const JsonObject &toBeValidated, JsonObject response) override;
     void storeSecondaryConfig(const JsonObject &toBeStored) override;
@@ -33,7 +35,7 @@ protected:
 
 private:
 
-    enum class DomeSerialCommand : uint8_t {
+    enum class DomeCommandEnum : uint8_t {
         Unknown = 0,
         Name,
         Desc,
@@ -64,17 +66,28 @@ private:
         SyncToAzimuth,
         CanFindHome,
         CanSetAzi,
+        CanSetAltitude,
         CanSetPark,
+        CanPark,
         CanSlave,
         CanSyncAzimuth,
         FindHome,
         Park,
         SetPark,
-
+        DriverVersion, //just for alpaca
+        DriverInfo  //just for alpaca
     };
 
 
-    DomeSerialCommand parseCommand(const char* cmd);  
+    DomeCommandEnum parseUsbCommand(const char* cmd);  
+
+
+    DomeCommandEnum parseGetAlpacaCommand(const char* cmd);
+    DomeCommandEnum parsePutAlpacaCommand(const char* cmd);
+
+    DomeCommandEnum alpacaCmd = DomeCommandEnum::Unknown;
+
+    void handleAlpacaRequest(AsyncWebServerRequest* request);
 };
 
 #endif

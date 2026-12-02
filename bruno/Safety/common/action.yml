@@ -1,0 +1,24 @@
+info:
+  name: action
+  type: http
+  seq: 5
+
+http:
+  method: PUT
+  url: "{{IP_ADDR}}:4567/api/v1/{{MOD_URL}}/0/action"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("Stato valido", function () {
+          expect(res.getStatus()).to.be.equal(200);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
