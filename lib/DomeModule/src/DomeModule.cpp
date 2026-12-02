@@ -98,7 +98,7 @@ void DomeModule::storeSecondaryConfig(const JsonObject &toBeStored) {
 void DomeModule::onAfterFullLoad(){
     auto& alpaca = AlpacaModule::getInstance();
 
-    alpaca.getServer().on(AsyncURIMatcher::prefix("ALPACA_DOME_PREFIX"), HTTP_GET | HTTP_PUT, [this](AsyncWebServerRequest* request) 
+    alpaca.getServer().on(AsyncURIMatcher::prefix(ALPACA_DOME_PREFIX), HTTP_GET | HTTP_PUT, [this](AsyncWebServerRequest* request) 
         { this->handleAlpacaRequest(request); }).addMiddleware(&getParams);
 }
 
@@ -419,6 +419,7 @@ void DomeModule::handleAlpacaRequest(AsyncWebServerRequest* request){
     auto& alpaca = AlpacaModule::getInstance();
     const char* subPath = request->url().c_str() + (sizeof(ALPACA_DOME_PREFIX) - 1);
     alpacaCmd = DomeCommandEnum::Unknown;
+
     
     if(request->method() == HTTP_GET){
         alpacaCmd = parseGetAlpacaCommand(subPath);
