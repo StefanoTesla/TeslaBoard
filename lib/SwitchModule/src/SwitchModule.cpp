@@ -1501,126 +1501,73 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
   }
 
   bool async = false;
+  bool isState = false;
+
 
   switch (alpacaCmd)
   {
-    case SwitchCommandEnum::SetSwitchAsyncValue:
-      async = true; //don't add the break
-    case SwitchCommandEnum::SetSwitchValue:
-      found = true;
-      if(async && getType(alP.id) == Type::Servo){
-        ret = setServoPositionAsync(alP.id,alP.value);
-      } else {
-        ret = setSwitchValue(alP.id,alP.value);
-      }
-      switch(ret){
-        case 1:
+      case SwitchCommandEnum::SetSwitchAsyncValue:
+        async = true;
+      case SwitchCommandEnum::SetSwitchValue:
+          found = true;        
           break;
-        case -4:
-            doc["ErrorNumber"]="1025";
-            doc["ErrorMessage"]="Value given below minimum value allowed";
-            response->setLength();
-            request->send(response);
-            return;
-        case -5:
-            doc["ErrorNumber"]="1025";
-            doc["ErrorMessage"]="Value given above maximum value allowed";
-            response->setLength();
-            request->send(response);
-            return;
-        case -6:
-            doc["ErrorNumber"]="1035";
-            doc["ErrorMessage"]="Switch not a servo";
-            response->setLength();
-            request->send(response);
-            return;
 
-        default:
-            doc["ErrorNumber"]="1024";
-            doc["ErrorMessage"]="Unknown error";
-            response->setLength();
-            request->send(response);
-            return;
-      
+      case SwitchCommandEnum::SetSwitchAsyncState:
+          async   = true;
+      case SwitchCommandEnum::SetSwitchState:
+          found   = true;
+          isState = true;
+          break;
+  }
+
+  if (!found) {
+      request->send(500, "application/json",
+                    "{\"ErrorMessage\":\"Missing command statement\"}");
+      return;
+  }
+
+  // Conversione state -> value (solo per i comandi di stato)
+  if (isState) {
+      if (alP.state == -1) {
+          doc["ErrorNumber"]  = "1025";
+          doc["ErrorMessage"] = "State parameter not given";
+          response->setLength();
+          request->send(response);
+          return;
       }
+      alP.value = (alP.state == 1) ? getMax(alP.id) : getMin(alP.id);
   }
 
-  if(found){
-    response->setLength();
-    request->send(response);
-    return;
-  }
-  
+  // Chiamata comune (sync o async, servo o no)
+  ret = (async && getType(alP.id) == Type::Servo)
+              ? setServoPositionAsync(alP.id, alP.value)
+              : setSwitchValue(alP.id, alP.value);
 
-  //state writing
-  switch (alpacaCmd)
+  // Gestione errori comune
+  switch (ret)
   {
-    case SwitchCommandEnum::SetSwitchAsyncState:
-      async = true; //don't add the break
-    case SwitchCommandEnum::SetSwitchState:
-      found = true;
-
-      if(alP.state == -1){
-        doc["ErrorNumber"]="1025";
-        doc["ErrorMessage"]="State parameter not given";
-        response->setLength();
-        request->send(response);
-        return;
-      }
-
-
-      if(alP.state == 1){
-        alP.value = getMax(alP.id);
-      } else {
-        alP.value = getMin(alP.id);
-      }
-
-      if(async && getType(alP.id) == Type::Servo){
-        ret = setServoPositionAsync(alP.id,alP.value);
-      } else {
-        ret = setSwitchValue(alP.id,alP.value);
-      }
-      switch(ret){
-        case 1:
+      case 1:
           break;
-        case -4:
-            doc["ErrorNumber"]="1025";
-            doc["ErrorMessage"]="Value given below min";
-            response->setLength();
-            request->send(response);
-            return;
-        case -5:
-            doc["ErrorNumber"]="1025";
-            doc["ErrorMessage"]="Value given above max value";
-            response->setLength();
-            request->send(response);
-            return;
-        case -6:
-            doc["ErrorNumber"]="1035";
-            doc["ErrorMessage"]="Switch not a servo";
-            response->setLength();
-            request->send(response);
-            return;
-
-        default:
-            doc["ErrorNumber"]="1024";
-            doc["ErrorMessage"]="Unknown error";
-            response->setLength();
-            request->send(response);
-            return;
-      
-      }
+      case -4:
+          doc["ErrorNumber"]  = "1025";
+          doc["ErrorMessage"] = "Value given below minimum value allowed";
+          response->setLength(); request->send(response); return;
+      case -5:
+          doc["ErrorNumber"]  = "1025";
+          doc["ErrorMessage"] = "Value given above maximum value allowed";
+          response->setLength(); request->send(response); return;
+      case -6:
+          doc["ErrorNumber"]  = "1035";
+          doc["ErrorMessage"] = "Switch not a servo";
+          response->setLength(); request->send(response); return;
+      default:
+          doc["ErrorNumber"]  = "1024";
+          doc["ErrorMessage"] = "Unknown error";
+          response->setLength(); request->send(response); return;
   }
 
-  if(found){
-    response->setLength();
-    request->send(response);
-    return;
+  response->setLength();
+  request->send(response);
   }
-  
-  
-  request->send(500, "application/json", "{\"ErrorMessage\":\"Missing command statement\"}");
-  return;
-}
 
 #pragma endregion
