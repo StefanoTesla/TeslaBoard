@@ -436,6 +436,7 @@ void DomeModule::handleAlpacaRequest(AsyncWebServerRequest* request){
 
     AsyncJsonResponse* response = alpaca.prepareResponse(request);
     JsonObject doc = response->getRoot();
+    
     switch (alpacaCmd)
         {
 
