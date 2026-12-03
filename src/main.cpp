@@ -12,12 +12,7 @@ TeslaWiFiManager WiFiManager(&server);
 PWMManager pwmMgr;
 #include "header.h"
 
-
-#include "Dome/api.h"
-#include "CoverC/api.h"
-#include "Switch/api.h"
-#include "Safety/api.h"
-#include "Board/api.h"
+#include "api/routes.h"
 
 BoardModule Board;
 DomeModule Dome;
@@ -38,11 +33,11 @@ void setup() {
   Safety.begin();
 
   WiFiManager.setHostName(Board.getIdentifier());
-  DomeApi();
-  CoverCalibratorApi();
-  SwitchApi();
-  SafetyApi();
-  boardWebServer();
+  setupDomeApi();
+  setupCoverCalibratorApi();
+  setupSwitchesApi();
+  setupSafetyApi();
+  setupBoardApi();
 
   server.serveStatic("/", LittleFS, "/www/").setDefaultFile("index.html");
   server.serveStatic("/assets/", LittleFS, "/www/assets/").setCacheControl("max-age=604800");
