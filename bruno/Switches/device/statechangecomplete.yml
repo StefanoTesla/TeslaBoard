@@ -5,13 +5,13 @@ info:
 
 http:
   method: GET
-  url: "{{IP_ADDR}}:4567/api/v1/{{MOD_URL}}/0/statechangecompleted"
+  url: "{{IP_ADDR}}:4567/api/v1/{{MOD_URL}}/0/statechangecomplete"
   body:
     type: multipart-form
     data:
       - name: id
         type: text
-        value: "0"
+        value: "4"
   auth: inherit
 
 runtime:

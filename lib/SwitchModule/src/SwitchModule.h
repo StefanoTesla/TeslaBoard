@@ -84,11 +84,7 @@ private:
 
   enum class SwitchCommandEnum : uint8_t {
     Unknown = 0,
-    MaxSwitch,
-    Desc,
-    IntVersion,
-    Name,
-    SupportedActions,
+    //methods
     Action,
     CanAsync,
     CancelAsync,
@@ -98,24 +94,32 @@ private:
     CmdString,
     Connect,
     Disconnect,
-    Connected,
-    Connecting,
-    GetSwitchValue,
+    GetSwitchState,
     GetSwitchDesc,
     GetSwitchName,
-    GetSwitchMax,
-    GetSwitchMin,
-    SetAsync,
-    SetAsyncVal,
+    GetSwitchValue,
+    MaxSwitchValue,
+    MinSwitchValue,
+    SetSwitchAsyncState,
+    SetSwitchAsyncValue,
+    SetSwitchState,
+    SetSwitchName,
+    SetSwitchValue,
     StateChangeComplete,
-    Set,
-    SetName,
-    SetDesc,
-    SetValue,
-    Step,
+    GetSwitchStep,
+    //properties
+    Connected,
+    Connecting,
+    Description,
     DeviceState,
+    DriverInfo,  //just for alpaca
     DriverVersion, //just for alpaca
-    DriverInfo  //just for alpaca
+    InterfaceVersion,
+    MaxSwitch,
+    Name,
+    SupportedActions,
+    
+
   };
 
   SwitchCommandEnum parseUsbCommand(const char* cmd);     
@@ -125,6 +129,15 @@ private:
 
   SwitchCommandEnum alpacaCmd = SwitchCommandEnum::Unknown;
 
+  struct SwitchAlpacaParams {
+    int id = -1;
+    int value = -1;
+    int state = -1;
+  };
+
+  SwitchAlpacaParams alP;
+
+  void readNeedParameters(AsyncWebServerRequest* request, bool id, bool value, bool state);
   void handleAlpacaRequest(AsyncWebServerRequest* request);
 };
 

@@ -11,7 +11,10 @@ http:
     data:
       - name: id
         type: text
-        value: "0"
+        value: "4"
+      - name: Value
+        type: text
+        value: "100"
   auth: inherit
 
 runtime:
@@ -24,8 +27,8 @@ runtime:
 
         const data = res.getBody();
 
-        test("Value presente", function () {
-          expect(data).to.have.property("Value");
+        test("Value assente", function () {
+          expect(data).to.not.have.property("Value");
         });
 
 settings:

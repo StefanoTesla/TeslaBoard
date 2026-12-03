@@ -461,7 +461,7 @@ virtualSwitchHandler->onRequest([](AsyncWebServerRequest* request, JsonVariant& 
 
 
     #pragma endregion
-
+/*
     #pragma region AlpachaManagement
 
     alpaca.on("/api/v1/switch/0/name", HTTP_GET, [](AsyncWebServerRequest * request) {
@@ -664,8 +664,9 @@ virtualSwitchHandler->onRequest([](AsyncWebServerRequest* request, JsonVariant& 
         response -> setLength();
         request -> send(response);
     }).addMiddlewares({&getAlpParams,&checkIdAndState});
-
+*/
 /* async zone */
+/*
     alpaca.on("/api/v1/switch/0/setasync", HTTP_PUT, [](AsyncWebServerRequest *request) {
             AsyncJsonResponse *response = prepareAlpacaResponse(request);
             JsonObject doc = response->getRoot();
@@ -793,8 +794,9 @@ virtualSwitchHandler->onRequest([](AsyncWebServerRequest* request, JsonVariant& 
         response->setLength();
         request->send(response);
     }).addMiddleware(&getAlpParams);
-
+*/
     /* Methods not implemented:*/
+    /*
     alpaca.on("/api/v1/switch/0/commandblind", HTTP_PUT, alpacaMethodNotImplemented).addMiddleware(&getAlpParams);
     alpaca.on("/api/v1/switch/0/commandbool", HTTP_PUT, alpacaMethodNotImplemented).addMiddleware(&getAlpParams);
     alpaca.on("/api/v1/switch/0/commandstring", HTTP_PUT,alpacaMethodNotImplemented).addMiddleware(&getAlpParams);
@@ -802,5 +804,8 @@ virtualSwitchHandler->onRequest([](AsyncWebServerRequest* request, JsonVariant& 
     alpaca.on("/api/v1/switch/0/supportedactions", HTTP_GET, alpacaNoActions).addMiddleware(&getAlpParams);
     alpaca.on("/api/v1/switch/0/action", HTTP_PUT, alpacaActionNotImplemented).addMiddleware(&getAlpParams);
     #pragma endregion
+    */
 }
+
+#pragma endregion
 #endif

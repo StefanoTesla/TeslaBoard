@@ -5,13 +5,23 @@ info:
 
 http:
   method: PUT
-  url: "{{IP_ADDR}}:4567/api/v1/{{MOD_URL}}/0/statechangecomplete"
+  url: "{{IP_ADDR}}:4567/api/v1/{{MOD_URL}}/0/setswitchvalue"
+  params:
+    - name: ""
+      value: "10"
+      type: query
   body:
     type: multipart-form
     data:
       - name: id
         type: text
+        value: "4"
+      - name: value
+        type: text
         value: "0"
+      - name: ClientTransactionID
+        type: text
+        value: "9"
   auth: inherit
 
 runtime:
@@ -24,12 +34,8 @@ runtime:
 
         const data = res.getBody();
 
-        test("Riporta errore 1024", function () {
-          expect(data.ErrorNumber).to.be.equal(1024);
-        });
-
-        test("Riporta metodo non implementato", function () {
-          expect(data.ErrorMessage).to.be.equal("Method not implemented");
+        test("Value assente", function () {
+          expect(data).to.not.have.property("Value");
         });
 
 settings:

@@ -777,8 +777,8 @@ int SwitchModule::findSwitchByUid( const char* uid ) const {
 /* SERIAL MANAGER */
 SwitchModule::SwitchCommandEnum SwitchModule::parseUsbCommand(const char* cmd) {
   if (strcmp(cmd, "MAX_SWITCH") == 0)         return SwitchCommandEnum::MaxSwitch;
-  if (strcmp(cmd, "DESC") == 0)               return SwitchCommandEnum::Desc;
-  if (strcmp(cmd, "INT_VRS") == 0)            return SwitchCommandEnum::IntVersion;
+  if (strcmp(cmd, "DESC") == 0)               return SwitchCommandEnum::Description;
+  if (strcmp(cmd, "INT_VRS") == 0)            return SwitchCommandEnum::InterfaceVersion;
   if (strcmp(cmd, "NAME") == 0)               return SwitchCommandEnum::Name;
   if (strcmp(cmd, "SUP_ACTIONS") == 0)        return SwitchCommandEnum::SupportedActions;
   if (strcmp(cmd, "ACTION") == 0)             return SwitchCommandEnum::Action;
@@ -795,16 +795,15 @@ SwitchModule::SwitchCommandEnum SwitchModule::parseUsbCommand(const char* cmd) {
   if (strcmp(cmd, "GET_SWITCH_VALUE") == 0)   return SwitchCommandEnum::GetSwitchValue;
   if (strcmp(cmd, "GET_SWITCH_DESC") == 0)    return SwitchCommandEnum::GetSwitchDesc;
   if (strcmp(cmd, "GET_SWITCH_NAME") == 0)    return SwitchCommandEnum::GetSwitchName;
-  if (strcmp(cmd, "GET_SWITCH_MAX") == 0)     return SwitchCommandEnum::GetSwitchMax;
-  if (strcmp(cmd, "GET_SWITCH_MIN") == 0)     return SwitchCommandEnum::GetSwitchMin;
-  if (strcmp(cmd, "SET_ASYNC") == 0)          return SwitchCommandEnum::SetAsync;
-  if (strcmp(cmd, "SET_ASYNC_VAL") == 0)      return SwitchCommandEnum::SetAsyncVal;
+  if (strcmp(cmd, "GET_SWITCH_MAX") == 0)     return SwitchCommandEnum::MaxSwitchValue;
+  if (strcmp(cmd, "GET_SWITCH_MIN") == 0)     return SwitchCommandEnum::MinSwitchValue;
+  if (strcmp(cmd, "SET_ASYNC") == 0)          return SwitchCommandEnum::SetSwitchAsyncState;
+  if (strcmp(cmd, "SET_ASYNC_VAL") == 0)      return SwitchCommandEnum::SetSwitchAsyncValue;
   if (strcmp(cmd, "STATE_CHANGE_OK") == 0)    return SwitchCommandEnum::StateChangeComplete;
-  if (strcmp(cmd, "SET") == 0)                return SwitchCommandEnum::Set;
-  if (strcmp(cmd, "SET_NAME") == 0)           return SwitchCommandEnum::SetName;
-  if (strcmp(cmd, "SET_DESC") == 0)           return SwitchCommandEnum::SetDesc;
-  if (strcmp(cmd, "SET_VALUE") == 0)          return SwitchCommandEnum::SetValue;
-  if (strcmp(cmd, "STEP") == 0)               return SwitchCommandEnum::Step;
+  if (strcmp(cmd, "SET") == 0)                return SwitchCommandEnum::SetSwitchState;
+  if (strcmp(cmd, "SET_NAME") == 0)           return SwitchCommandEnum::SetSwitchName;
+  if (strcmp(cmd, "SET_VALUE") == 0)          return SwitchCommandEnum::SetSwitchValue;
+  if (strcmp(cmd, "STEP") == 0)               return SwitchCommandEnum::GetSwitchStep;
   if (strcmp(cmd, "DEVICE_STATE") == 0)       return SwitchCommandEnum::DeviceState;
 
   return SwitchCommandEnum::Unknown;
@@ -846,11 +845,11 @@ bool SwitchModule::handlePacket(char* payload, Stream& out) {
         out.print(">");
         return true;
 
-      case SwitchCommandEnum::Desc:
+      case SwitchCommandEnum::Description:
         out.print("<SW:OK:Switch - TeslaBoard 4.0>");
         return true;
 
-      case SwitchCommandEnum::IntVersion:
+      case SwitchCommandEnum::InterfaceVersion:
         out.print("<3>");
         return true;
 
@@ -881,8 +880,7 @@ bool SwitchModule::handlePacket(char* payload, Stream& out) {
       case SwitchCommandEnum::CmdBlind:
       case SwitchCommandEnum::CmdBool:
       case SwitchCommandEnum::CmdString:
-      case SwitchCommandEnum::SetName:
-      case SwitchCommandEnum::SetDesc:
+      case SwitchCommandEnum::SetSwitchName:
       case  SwitchCommandEnum::CancelAsync: //va fatto, non è corretto così
         out.print("<SW:ERR:NOT_IMPL_METHOD>");
         return true;
@@ -989,19 +987,19 @@ bool SwitchModule::handlePacket(char* payload, Stream& out) {
         out.print(">");
         return true;
 
-      case SwitchCommandEnum::GetSwitchMin:
+      case SwitchCommandEnum::MinSwitchValue:
         out.print("<SW:");
         out.print(Switches[id]->getMin());
         out.print(">");
         return true;
 
-      case SwitchCommandEnum::GetSwitchMax:
+      case SwitchCommandEnum::MaxSwitchValue:
         out.print("<SW:");
         out.print(Switches[id]->getMax());
         out.print(">");
         return true;
 
-      case SwitchCommandEnum::Step:
+      case SwitchCommandEnum::GetSwitchStep:
         out.print("<SW:1>");
         return true;
 
@@ -1049,8 +1047,8 @@ bool SwitchModule::handlePacket(char* payload, Stream& out) {
 
     switch (command){
 
-      case SwitchCommandEnum::SetAsync:
-      case SwitchCommandEnum::Set:
+      case SwitchCommandEnum::SetSwitchAsyncState:
+      case SwitchCommandEnum::SetSwitchState:
         stateStr = strtok_r(nullptr, ":", &saveptr);
         if (stateStr == nullptr) {
           out.print("<SW:ERR:STATE_NULLPTR>");
@@ -1088,8 +1086,8 @@ bool SwitchModule::handlePacket(char* payload, Stream& out) {
 
     switch (command){
 
-      case SwitchCommandEnum::SetAsyncVal:
-      case SwitchCommandEnum::SetValue:
+      case SwitchCommandEnum::SetSwitchAsyncValue:
+      case SwitchCommandEnum::SetSwitchValue:
         valueStr = strtok_r(nullptr, ":", &saveptr);
         if (valueStr == nullptr || *valueStr == '\0') {
           out.print("<SW:ERR:VALUE_NULLPTR>");
@@ -1140,7 +1138,41 @@ bool SwitchModule::handlePacket(char* payload, Stream& out) {
 
 #pragma region Alpaca
 
+void SwitchModule::readNeedParameters(AsyncWebServerRequest* request, bool id=false, bool value=false, bool state=false){
+
+  alP.id = -1;
+  alP.state = -1;
+  alP.value = -1;
+
+  if(!id && !value && !state){
+    return;
+  }
+
+  int paramsNr = request->params();
+  for (int i = 0; i < paramsNr; i++) {
+    const AsyncWebParameter* p = request->getParam(i);
+    const char* name = p->name().c_str();
+
+    if (id && strcasecmp(name, "id") == 0){ 
+      alP.id = p->value().toInt();
+      continue;
+    }
+
+    if (value && strcasecmp(name, "value") == 0 ){ 
+      alP.value = p->value().toInt();
+      continue; 
+    }
+    if (state && strcasecmp(name, "state") == 0) {
+      if (p->value().equalsIgnoreCase("true"))       alP.state = 1;
+      else if (p->value().equalsIgnoreCase("false")) alP.state = 0;
+      }
+  }
+}
+
+
 SwitchModule::SwitchCommandEnum SwitchModule::parseGetAlpacaCommand(const char* subPath) {
+
+  LOGE("richista GET da alpaca");
   switch (*subPath)
   {
   case 'a':
@@ -1149,35 +1181,38 @@ SwitchModule::SwitchCommandEnum SwitchModule::parseGetAlpacaCommand(const char* 
   case 'c':
             if (strcmp(subPath, "canasync") == 0)               return SwitchCommandEnum::CanAsync;
             if (strcmp(subPath, "canwrite") == 0)               return SwitchCommandEnum::CanWrite;
-            if (strcmp(subPath, "connected") == 0)          return SwitchCommandEnum::Connected;//common
-            if (strcmp(subPath, "connecting") == 0)         return SwitchCommandEnum::Connecting;//common
+            if (strcmp(subPath, "connected") == 0)              return SwitchCommandEnum::Connected;//common
+            if (strcmp(subPath, "connecting") == 0)             return SwitchCommandEnum::Connecting;//common
     break;
   case 'd':
-            if (strcmp(subPath, "devicestate") == 0)        return SwitchCommandEnum::DeviceState;
-            if (strcmp(subPath, "description") == 0)        return SwitchCommandEnum::Desc;//common
-            if (strcmp(subPath, "driverversion") == 0)      return SwitchCommandEnum::DriverVersion;//common
-            if (strcmp(subPath, "driverinfo") == 0)         return SwitchCommandEnum::DriverInfo;//common
+            if (strcmp(subPath, "devicestate") == 0)            return SwitchCommandEnum::DeviceState;
+            if (strcmp(subPath, "description") == 0)            return SwitchCommandEnum::Description;//common
+            if (strcmp(subPath, "driverversion") == 0)          return SwitchCommandEnum::DriverVersion;//common
+            if (strcmp(subPath, "driverinfo") == 0)             return SwitchCommandEnum::DriverInfo;//common
     break;
   case 'g':
-            if (strcmp(subPath, "getswitch") == 0)   return SwitchCommandEnum::GetSwitchValue; //!!!!!
+            if (strcmp(subPath, "getswitch") == 0)              return SwitchCommandEnum::GetSwitchState;
             if (strcmp(subPath, "getswitchdescription") == 0)   return SwitchCommandEnum::GetSwitchDesc;
-            if (strcmp(subPath, "getswitchname") == 0)   return SwitchCommandEnum::GetSwitchName;
-            if (strcmp(subPath, "getswitchvalue") == 0)   return SwitchCommandEnum::GetSwitchValue;
+            if (strcmp(subPath, "getswitchname") == 0)          return SwitchCommandEnum::GetSwitchName;
+            if (strcmp(subPath, "getswitchvalue") == 0)         return SwitchCommandEnum::GetSwitchValue;
     break;
   case 'i':
-            if (strcmp(subPath, "interfaceversion") == 0)   return SwitchCommandEnum::IntVersion; //common
+            if (strcmp(subPath, "interfaceversion") == 0)       return SwitchCommandEnum::InterfaceVersion; //common
     break;
   case 'm':
-            if (strcmp(subPath, "maxswitch") == 0)                    return SwitchCommandEnum::MaxSwitch;
-            if (strcmp(subPath, "minswitchvalue") == 0)               return SwitchCommandEnum::GetSwitchMin;
-            if (strcmp(subPath, "maxswitchvalue") == 0)               return SwitchCommandEnum::GetSwitchMax;
+            if (strcmp(subPath, "maxswitch") == 0)              return SwitchCommandEnum::MaxSwitch;
+            if (strcmp(subPath, "minswitchvalue") == 0)         return SwitchCommandEnum::MinSwitchValue;
+            if (strcmp(subPath, "maxswitchvalue") == 0)         return SwitchCommandEnum::MaxSwitchValue;
     break;
 
   case 's':
-            if (strcmp(subPath, "supportedactions") == 0)   return SwitchCommandEnum::SupportedActions;//common
+            if (strcmp(subPath, "supportedactions") == 0)       return SwitchCommandEnum::SupportedActions;//common
+            if (strcmp(subPath, "statechangecomplete") == 0)    return SwitchCommandEnum::StateChangeComplete;
+            LOGE("padella");
+            if (strcmp(subPath, "switchstep") == 0)             return SwitchCommandEnum::GetSwitchStep;
     break;
   case 'n':
-            if (strcmp(subPath, "name") == 0)               return SwitchCommandEnum::Name;//common
+            if (strcmp(subPath, "name") == 0)                   return SwitchCommandEnum::Name;//common
     break;
     
   }
@@ -1189,27 +1224,23 @@ SwitchModule::SwitchCommandEnum SwitchModule::parsePutAlpacaCommand(const char* 
   {
     case 'a':
 
-        if (strcmp(subPath, "action") == 0)                 return SwitchCommandEnum::Action;//common
+        if (strcmp(subPath, "action") == 0)                       return SwitchCommandEnum::Action;//common
     case 'c':
-        if (strcmp(subPath, "connect") == 0)                return SwitchCommandEnum::Connect;//common
-        if (strcmp(subPath, "connected") == 0)              return SwitchCommandEnum::Connected;//common
-        if (strcmp(subPath, "commandblind") == 0)           return SwitchCommandEnum::CmdBlind;//common
-        if (strcmp(subPath, "commandbool") == 0)            return SwitchCommandEnum::CmdBool;//common
-        if (strcmp(subPath, "commandstring") == 0)          return SwitchCommandEnum::CmdString;//common
+        if (strcmp(subPath, "cancelasync") == 0)                  return SwitchCommandEnum::CancelAsync;//common
+        if (strcmp(subPath, "connect") == 0)                      return SwitchCommandEnum::Connect;//common
+        if (strcmp(subPath, "connected") == 0)                    return SwitchCommandEnum::Connected;//common
+        if (strcmp(subPath, "commandblind") == 0)                 return SwitchCommandEnum::CmdBlind;//common
+        if (strcmp(subPath, "commandbool") == 0)                  return SwitchCommandEnum::CmdBool;//common
+        if (strcmp(subPath, "commandstring") == 0)                return SwitchCommandEnum::CmdString;//common
     case 'd':
-        if (strcmp(subPath, "disconnect") == 0)             return SwitchCommandEnum::Disconnect;//common
-    case 'f':
-
-    case 'o':
-
-    case 'p':
+        if (strcmp(subPath, "disconnect") == 0)                   return SwitchCommandEnum::Disconnect;//common
 
     case 's':
-              if (strcmp(subPath, "setasync") == 0)                     return SwitchCommandEnum::SetAsync;
-              if (strcmp(subPath, "setasyncvalue") == 0)                return SwitchCommandEnum::SetAsyncVal;
-              if (strcmp(subPath, "setswitch") == 0)                    return SwitchCommandEnum::SetValue;
-              if (strcmp(subPath, "setswitchname") == 0)                return SwitchCommandEnum::SetName;
-              if (strcmp(subPath, "setswitchvalue") == 0)                return SwitchCommandEnum::SetValue;
+        if (strcmp(subPath, "setasync") == 0)                     return SwitchCommandEnum::SetSwitchAsyncState;
+        if (strcmp(subPath, "setasyncvalue") == 0)                return SwitchCommandEnum::SetSwitchAsyncValue;
+        if (strcmp(subPath, "setswitch") == 0)                    return SwitchCommandEnum::SetSwitchState;
+        if (strcmp(subPath, "setswitchname") == 0)                return SwitchCommandEnum::SetSwitchName;
+        if (strcmp(subPath, "setswitchvalue") == 0)               return SwitchCommandEnum::SetSwitchValue;
 
   }
  
@@ -1217,15 +1248,379 @@ SwitchModule::SwitchCommandEnum SwitchModule::parsePutAlpacaCommand(const char* 
 }
 
 void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
-    auto& alpaca = AlpacaModule::getInstance();
-    const char* subPath = request->url().c_str() + (sizeof(ALPACA_SW_PREFIX) - 1);
-    alpacaCmd = SwitchCommandEnum::Unknown;
-
+  auto& alpaca = AlpacaModule::getInstance();
+  const char* subPath = request->url().c_str() + (sizeof(ALPACA_SW_PREFIX) - 1);
+  alpacaCmd = SwitchCommandEnum::Unknown;
+ int ret;
     
-    if(request->method() == HTTP_GET){
-        alpacaCmd = parseGetAlpacaCommand(subPath);
-    } else if (request->method() == HTTP_PUT){
-        alpacaCmd = parsePutAlpacaCommand(subPath);
-    }
+  if(request->method() == HTTP_GET){
+      alpacaCmd = parseGetAlpacaCommand(subPath);
+  } else if (request->method() == HTTP_PUT){
+      alpacaCmd = parsePutAlpacaCommand(subPath);
   }
+
+  if(alpacaCmd == SwitchCommandEnum::Unknown){
+    request->send(400, "text/plain", "Unknown Command");
+    return;
+  }
+
+  AsyncJsonResponse* response = alpaca.prepareResponse(request);
+  JsonObject doc = response->getRoot();
+
+  // commands that don't need id
+  bool found = false;
+  switch (alpacaCmd)
+  {
+
+  case SwitchCommandEnum::DeviceState:
+        {
+          LOGE("Richiesto Device State");
+          JsonArray Value = doc["Value"].to<JsonArray>();
+          char message[25];
+
+          for (int i = 0; i < configuredSwitches ; i++) {
+              JsonObject getSwitch = Value.add<JsonObject>();
+              sprintf(message, "GetSwitch%d", i);
+              getSwitch["Name"] = message;
+              getSwitch["Value"] = getSwitchState(i) ? true : false;
+              // GetSwitchValue - valore numerico
+              JsonObject getSwitchValue = Value.add<JsonObject>();
+              sprintf(message, "GetSwitchValue%d", i);
+              getSwitchValue["Name"] = message;
+              getSwitchValue["Value"] = getSwitchState(i);
+              // StateChangeComplete - operazione completata
+              JsonObject StateChangeComplete = Value.add<JsonObject>();
+              sprintf(message, "StateChangeComplete%d", i);
+              StateChangeComplete["Name"] = message;
+              if(getType(i) == Type::Servo){
+                LOGE("è un motore servo");
+                StateChangeComplete["Value"] = getServoIsMoving(alP.id) ? false : true;
+              } else {
+                StateChangeComplete["Value"] = true;
+              }
+        }
+        found = true;
+      }
+      break;
+      
+  case SwitchCommandEnum::MaxSwitch:
+    doc["Value"]= configuredSwitches;
+    found = true;
+    break;
+    //commons
+  case SwitchCommandEnum::Connected:
+      doc["Value"] = isEnable();
+      found = true;
+      break;
+  case SwitchCommandEnum::Connecting:
+      doc["Value"] = false;
+      found = true;
+      break;
+  case SwitchCommandEnum::Description:
+      doc["Value"] = "Switches handled by Stefano TeslaBoard";
+      found = true;
+      break;
+  case SwitchCommandEnum::DriverVersion:
+      doc["Value"] = "4.0.1";
+      found = true;
+      break;
+  case SwitchCommandEnum::DriverInfo:
+      doc["Value"] = "Dome driver with reduced RAM usage";
+      found = true;
+      break;
+  case SwitchCommandEnum::InterfaceVersion:
+      doc["Value"] = 3;
+      found = true;
+      break;
+  case SwitchCommandEnum::Name:
+      doc["Value"] = getIdentifier() + " - TeslaBoard";
+      found = true;
+      break;
+  case SwitchCommandEnum::SupportedActions:
+      doc["Value"].to<JsonArray>();
+      found = true;
+      break;
+  case SwitchCommandEnum::Action :
+  case SwitchCommandEnum::CmdBlind :
+  case SwitchCommandEnum::CmdBool :
+  case SwitchCommandEnum::CmdString :
+      return alpaca.methodNotImplemented(request);
+      
+  case SwitchCommandEnum::Connect:
+  case SwitchCommandEnum::Disconnect:
+      found = true;
+      break;
+  default:
+    break;
+  }
+
+  if(found){
+    response->setLength();
+    request->send(response);
+    return;
+  }
+
+  //requests that only need id
+  readNeedParameters(request,true);
+
+  //id validation
+  ret = isValidID(alP.id);
+
+  switch (ret)
+  {
+
+    case 0:
+          doc["ErrorMessage"] = "Unknow Error";
+          doc["ErrorNumber"] = 1025;
+          response->setLength();
+          request->send(response);
+          return;
+
+    case -1:
+          doc["ErrorMessage"] = "Switch ID out of range";
+          doc["ErrorNumber"] = 1025;
+          response->setLength();
+          request->send(response);
+          return;
+
+    case -2:
+        doc["ErrorMessage"] = "Unconfigures Switch";
+        doc["ErrorNumber"] = 1025;
+        response->setLength();
+        request->send(response);
+        return;
+    }
+
+
+  switch (alpacaCmd)
+  {
+    case SwitchCommandEnum::CanAsync:
+      doc["Value"] = Switches[alP.id]->getType() == Type::Servo ? true : false;
+      found = true;
+      break;
+
+    case SwitchCommandEnum::CanWrite:
+      if(Switches[alP.id]->getType() != Type::Input
+          && Switches[alP.id]->getType() != Type::Virtual){
+        doc["Value"]= true;
+      } else {
+        doc["Value"]= false;
+      }
+      found = true;
+      break;
+
+    case SwitchCommandEnum::GetSwitchName:
+      doc["Value"]= Switches[alP.id]->getName();
+      found = true;
+      break;
+    case SwitchCommandEnum::GetSwitchDesc:
+      doc["Value"]= Switches[alP.id]->getDescription();
+      found = true;
+      break;
+    case SwitchCommandEnum::MaxSwitchValue:
+      doc["Value"]= Switches[alP.id]->getMax();
+      found = true;
+      break;
+    case SwitchCommandEnum::MinSwitchValue:
+      doc["Value"]= Switches[alP.id]->getMin();
+      found = true;
+      break;
+    
+    case SwitchCommandEnum::GetSwitchStep:
+      doc["Value"]= 1;
+      found = true;
+      break;
+    case SwitchCommandEnum::GetSwitchState:
+      if(Switches[alP.id]->status() > 0){
+        doc["Value"]= true;
+      } else {
+        doc["Value"]= false;
+      }
+      found = true;
+      break;
+    case SwitchCommandEnum::GetSwitchValue:
+      doc["Value"]= Switches[alP.id]->status();
+      found = true;
+      break;
+
+
+    case SwitchCommandEnum::CancelAsync:
+      if(Switches[alP.id]->getType() == Type::Servo){
+
+        if(getServoIsMoving(alP.id)){
+            ServoOutput *servo = static_cast<ServoOutput *>(Switches[alP.id]);
+            servo->halt();
+            break;
+        } else {
+          doc["ErrorMessage"] = "Servo is not moving";
+          doc["ErrorNumber"] = 1035;
+          response->setLength();
+          request->send(response);
+          return;
+        }
+      }
+
+      doc["ErrorMessage"] = "Unable to stop async motion on non async switch type";
+      doc["ErrorNumber"] = 1035;
+      response->setLength();
+      request->send(response);
+      return;
+
+    case SwitchCommandEnum::StateChangeComplete:
+      if(Switches[alP.id]->getType() == Type::Servo){
+        doc["Value"] = getServoIsMoving(alP.id) ? false : true;
+      } else {
+        doc["Value"] = true;
+      }
+      found = true;
+      LOGE("state change complete richiesto all'id: %d",alP.id);
+      break;
+
+    case SwitchCommandEnum::SetSwitchName:
+      return alpaca.methodNotImplemented(request);
+
+  }
+
+  if(found){
+    response->setLength();
+    request->send(response);
+    return;
+  }
+
+  //requests that need value or state
+  //from here only writing
+  //id is aready checked before
+  readNeedParameters(request,true,true,true);
+
+  if(!isWritable(alP.id)){
+    doc["ErrorNumber"]="1035";
+    doc["ErrorMessage"]="Switch not writable";
+    response->setLength();
+    request->send(response);
+    return;
+  }
+
+  bool async = false;
+
+  switch (alpacaCmd)
+  {
+    case SwitchCommandEnum::SetSwitchAsyncValue:
+      async = true; //don't add the break
+    case SwitchCommandEnum::SetSwitchValue:
+      found = true;
+      if(async && getType(alP.id) == Type::Servo){
+        ret = setServoPositionAsync(alP.id,alP.value);
+      } else {
+        ret = setSwitchValue(alP.id,alP.value);
+      }
+      switch(ret){
+        case 1:
+          break;
+        case -4:
+            doc["ErrorNumber"]="1025";
+            doc["ErrorMessage"]="Value given below minimum value allowed";
+            response->setLength();
+            request->send(response);
+            return;
+        case -5:
+            doc["ErrorNumber"]="1025";
+            doc["ErrorMessage"]="Value given above maximum value allowed";
+            response->setLength();
+            request->send(response);
+            return;
+        case -6:
+            doc["ErrorNumber"]="1035";
+            doc["ErrorMessage"]="Switch not a servo";
+            response->setLength();
+            request->send(response);
+            return;
+
+        default:
+            doc["ErrorNumber"]="1024";
+            doc["ErrorMessage"]="Unknown error";
+            response->setLength();
+            request->send(response);
+            return;
+      
+      }
+  }
+
+  if(found){
+    response->setLength();
+    request->send(response);
+    return;
+  }
+  
+
+  //state writing
+  switch (alpacaCmd)
+  {
+    case SwitchCommandEnum::SetSwitchAsyncState:
+      async = true; //don't add the break
+    case SwitchCommandEnum::SetSwitchState:
+      found = true;
+
+      if(alP.state == -1){
+        doc["ErrorNumber"]="1025";
+        doc["ErrorMessage"]="State parameter not given";
+        response->setLength();
+        request->send(response);
+        return;
+      }
+
+
+      if(alP.state == 1){
+        alP.value = getMax(alP.id);
+      } else {
+        alP.value = getMin(alP.id);
+      }
+
+      if(async && getType(alP.id) == Type::Servo){
+        ret = setServoPositionAsync(alP.id,alP.value);
+      } else {
+        ret = setSwitchValue(alP.id,alP.value);
+      }
+      switch(ret){
+        case 1:
+          break;
+        case -4:
+            doc["ErrorNumber"]="1025";
+            doc["ErrorMessage"]="Value given below min";
+            response->setLength();
+            request->send(response);
+            return;
+        case -5:
+            doc["ErrorNumber"]="1025";
+            doc["ErrorMessage"]="Value given above max value";
+            response->setLength();
+            request->send(response);
+            return;
+        case -6:
+            doc["ErrorNumber"]="1035";
+            doc["ErrorMessage"]="Switch not a servo";
+            response->setLength();
+            request->send(response);
+            return;
+
+        default:
+            doc["ErrorNumber"]="1024";
+            doc["ErrorMessage"]="Unknown error";
+            response->setLength();
+            request->send(response);
+            return;
+      
+      }
+  }
+
+  if(found){
+    response->setLength();
+    request->send(response);
+    return;
+  }
+  
+  
+  request->send(500, "application/json", "{\"ErrorMessage\":\"Missing command statement\"}");
+  return;
+}
+
 #pragma endregion
