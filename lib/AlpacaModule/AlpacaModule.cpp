@@ -6,12 +6,12 @@
 #include "CoverCalibratorModule.h"
 #include "SafetyModule.h"
 #include "BoardModule.h"
-extern BoardModule Board;                 // Sostituisci BoardClass con il nome esatto della tua classe
-extern DomeModule Dome;                   // (aggiungili solo per quelli che ti danno errore)
+extern BoardModule Board;                 
+extern DomeModule Dome;                   
 extern SwitchModule Switches;
 extern CoverCalibratorModule CoverCalibrator;
 extern SafetyModule Safety;
-// Definizione effettiva dell'oggetto middleware dichiarato 'extern' nel .h
+
 AsyncMiddlewareFunction getParams(AlpacaModule::paramsMiddleware);
 
 void AlpacaModule::init(AsyncWebServer& server) {
@@ -183,3 +183,18 @@ void AlpacaModule::setupManagementRoutes() {
     request->send(404, "text/plain", "Management endpoint not found");
   }).addMiddleware(&getParams);
 }
+
+void AlpacaModule::setupAlpacaDiscovery() {
+    if (_udp.listen(32227)) {
+        _udp.onPacket([](AsyncUDPPacket packet) {
+            if (packet.length() < 16) {
+                return;
+            }
+            if (strncmp("alpacadiscovery1", (char *)packet.data(), 16) != 0) {
+                return;
+            }
+            packet.printf("{\"alpacaport\": %d}", 4567);
+        });
+    }
+}
+

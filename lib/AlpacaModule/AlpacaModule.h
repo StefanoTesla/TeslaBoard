@@ -1,6 +1,7 @@
 #pragma once
 #include <ESPAsyncWebServer.h>
 #include <AsyncJson.h>
+#include "AsyncUDP.h"
 
 class AlpacaModule {
 public:
@@ -29,8 +30,9 @@ private:
   AlpacaModule& operator=(const AlpacaModule&) = delete;
 
   AsyncWebServer* _server = nullptr;
+  AsyncUDP        _udp;
   uint32_t _serverTransactionID = 0;
-
+  void setupAlpacaDiscovery();
   void setupManagementRoutes();
   void sendError(AsyncWebServerRequest* request, int errNum, const char* errMsg);
 };

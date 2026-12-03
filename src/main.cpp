@@ -13,7 +13,6 @@ PWMManager pwmMgr;
 #include "header.h"
 
 
-#include "Alpaca/utility.h"
 #include "Dome/api.h"
 #include "CoverC/api.h"
 #include "Switch/api.h"
@@ -25,10 +24,6 @@ DomeModule Dome;
 CoverCalibratorModule CoverCalibrator(&pwmMgr);
 SwitchModule Switches(&pwmMgr); 
 SafetyModule Safety(&Switches);
-
-AsyncUDP udp;
-
-#include "Alpaca/discovery.h"
 
 void setup() {
   Serial.begin(115200);
@@ -43,7 +38,6 @@ void setup() {
   Safety.begin();
 
   WiFiManager.setHostName(Board.getIdentifier());
-  alpacaDiscovery(udp);
   DomeApi();
   CoverCalibratorApi();
   SwitchApi();
