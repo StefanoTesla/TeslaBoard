@@ -1172,7 +1172,6 @@ void SwitchModule::readNeedParameters(AsyncWebServerRequest* request, bool id=fa
 
 SwitchModule::SwitchCommandEnum SwitchModule::parseGetAlpacaCommand(const char* subPath) {
 
-  LOGE("richista GET da alpaca");
   switch (*subPath)
   {
   case 'a':
@@ -1208,7 +1207,6 @@ SwitchModule::SwitchCommandEnum SwitchModule::parseGetAlpacaCommand(const char* 
   case 's':
             if (strcmp(subPath, "supportedactions") == 0)       return SwitchCommandEnum::SupportedActions;//common
             if (strcmp(subPath, "statechangecomplete") == 0)    return SwitchCommandEnum::StateChangeComplete;
-            LOGE("padella");
             if (strcmp(subPath, "switchstep") == 0)             return SwitchCommandEnum::GetSwitchStep;
     break;
   case 'n':
@@ -1225,6 +1223,7 @@ SwitchModule::SwitchCommandEnum SwitchModule::parsePutAlpacaCommand(const char* 
     case 'a':
 
         if (strcmp(subPath, "action") == 0)                       return SwitchCommandEnum::Action;//common
+        break;
     case 'c':
         if (strcmp(subPath, "cancelasync") == 0)                  return SwitchCommandEnum::CancelAsync;//common
         if (strcmp(subPath, "connect") == 0)                      return SwitchCommandEnum::Connect;//common
@@ -1232,8 +1231,10 @@ SwitchModule::SwitchCommandEnum SwitchModule::parsePutAlpacaCommand(const char* 
         if (strcmp(subPath, "commandblind") == 0)                 return SwitchCommandEnum::CmdBlind;//common
         if (strcmp(subPath, "commandbool") == 0)                  return SwitchCommandEnum::CmdBool;//common
         if (strcmp(subPath, "commandstring") == 0)                return SwitchCommandEnum::CmdString;//common
+        break;
     case 'd':
         if (strcmp(subPath, "disconnect") == 0)                   return SwitchCommandEnum::Disconnect;//common
+        break;
 
     case 's':
         if (strcmp(subPath, "setasync") == 0)                     return SwitchCommandEnum::SetSwitchAsyncState;
@@ -1241,7 +1242,7 @@ SwitchModule::SwitchCommandEnum SwitchModule::parsePutAlpacaCommand(const char* 
         if (strcmp(subPath, "setswitch") == 0)                    return SwitchCommandEnum::SetSwitchState;
         if (strcmp(subPath, "setswitchname") == 0)                return SwitchCommandEnum::SetSwitchName;
         if (strcmp(subPath, "setswitchvalue") == 0)               return SwitchCommandEnum::SetSwitchValue;
-
+        break;
   }
  
   return SwitchCommandEnum::Unknown;
@@ -1274,7 +1275,6 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
 
   case SwitchCommandEnum::DeviceState:
         {
-          LOGE("Richiesto Device State");
           JsonArray Value = doc["Value"].to<JsonArray>();
           char message[25];
 
@@ -1293,7 +1293,6 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
               sprintf(message, "StateChangeComplete%d", i);
               StateChangeComplete["Name"] = message;
               if(getType(i) == Type::Servo){
-                LOGE("è un motore servo");
                 StateChangeComplete["Value"] = getServoIsMoving(i) ? false : true;
               } else {
                 StateChangeComplete["Value"] = true;
@@ -1445,6 +1444,7 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
 
 
     case SwitchCommandEnum::CancelAsync:
+      found = true;
       if(Switches[alP.id]->getType() == Type::Servo){
 
         if(getServoIsMoving(alP.id)){
@@ -1473,7 +1473,6 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
         doc["Value"] = true;
       }
       found = true;
-      LOGE("state change complete richiesto all'id: %d",alP.id);
       break;
 
     case SwitchCommandEnum::SetSwitchName:
