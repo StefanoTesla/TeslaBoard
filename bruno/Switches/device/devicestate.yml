@@ -22,11 +22,12 @@ runtime:
 
         const data = res.getBody();
 
-        test("ShutterStatus e Slewing sono presenti", () => {
+        test("Almeno uno switch è presente", () => {
           const names = data.Value.map(item => item.Name);
 
-          expect(names).to.include("CalibratorState");
-          expect(names).to.include("CoverState");
+          expect(names).to.include("GetSwitch0");
+          expect(names).to.include("GetSwitchValue0");
+          expect(names).to.include("StateChangeComplete0");
         });
 
 settings:
