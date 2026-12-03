@@ -1294,7 +1294,7 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
               StateChangeComplete["Name"] = message;
               if(getType(i) == Type::Servo){
                 LOGE("è un motore servo");
-                StateChangeComplete["Value"] = getServoIsMoving(alP.id) ? false : true;
+                StateChangeComplete["Value"] = getServoIsMoving(i) ? false : true;
               } else {
                 StateChangeComplete["Value"] = true;
               }
@@ -1493,7 +1493,7 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
   readNeedParameters(request,true,true,true);
 
   if(!isWritable(alP.id)){
-    doc["ErrorNumber"]="1035";
+    doc["ErrorNumber"]=1035;
     doc["ErrorMessage"]="Switch not writable";
     response->setLength();
     request->send(response);
@@ -1529,7 +1529,7 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
   // Conversione state -> value (solo per i comandi di stato)
   if (isState) {
       if (alP.state == -1) {
-          doc["ErrorNumber"]  = "1025";
+          doc["ErrorNumber"]  = 1025;
           doc["ErrorMessage"] = "State parameter not given";
           response->setLength();
           request->send(response);
@@ -1549,19 +1549,19 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
       case 1:
           break;
       case -4:
-          doc["ErrorNumber"]  = "1025";
+          doc["ErrorNumber"]  = 1025;
           doc["ErrorMessage"] = "Value given below minimum value allowed";
           response->setLength(); request->send(response); return;
       case -5:
-          doc["ErrorNumber"]  = "1025";
+          doc["ErrorNumber"]  = 1025;
           doc["ErrorMessage"] = "Value given above maximum value allowed";
           response->setLength(); request->send(response); return;
       case -6:
-          doc["ErrorNumber"]  = "1035";
+          doc["ErrorNumber"]  = 1035;
           doc["ErrorMessage"] = "Switch not a servo";
           response->setLength(); request->send(response); return;
       default:
-          doc["ErrorNumber"]  = "1024";
+          doc["ErrorNumber"]  = 1024;
           doc["ErrorMessage"] = "Unknown error";
           response->setLength(); request->send(response); return;
   }

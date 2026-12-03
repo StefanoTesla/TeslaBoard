@@ -14,7 +14,7 @@ http:
         value: "4"
       - name: Value
         type: text
-        value: "100"
+        value: "0"
   auth: inherit
 
 runtime:
