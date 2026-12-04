@@ -34,6 +34,7 @@ private:
   uint32_t _serverTransactionID = 0;
   void setupAlpacaDiscovery();
   void setupManagementRoutes();
+  static bool parseStrictUInt32(const char* s);
   void sendError(AsyncWebServerRequest* request, int errNum, const char* errMsg);
 };
 
