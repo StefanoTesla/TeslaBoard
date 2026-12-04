@@ -137,7 +137,7 @@ private:
 
   SwitchAlpacaParams alP;
 
-  void readNeedParameters(AsyncWebServerRequest* request, bool id, bool value, bool state);
+  void readNeedParameters(AsyncWebServerRequest* request, bool id=false, bool value=false, bool state=false);
   void handleAlpacaRequest(AsyncWebServerRequest* request);
 };
 
