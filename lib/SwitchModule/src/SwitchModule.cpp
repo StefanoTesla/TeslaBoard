@@ -37,16 +37,21 @@ void SwitchModule::loadSecondaryData() {
 
   configuredSwitches = NvsManager::getInstance().getInt("cfg_sw", 0);
 
-    if (configuredSwitches == 0) {
-      LOGI("Any switches configured yet, disabling the module...");
-      moduleEnable = false;
-      return;
+  if (configuredSwitches > SWITCH_MAX_SWITCHES) {
+    LOGE("cfg_sw=%d exceeds max, clamping", configuredSwitches);
+    configuredSwitches = SWITCH_MAX_SWITCHES;
+  } 
+  if (configuredSwitches == 0) {
+    LOGI("Any switches configured yet, disabling the module...");
+    moduleEnable = false;
+    return;
   }
 
   int id = -1;
   
   for (size_t i = 0; i < configuredSwitches; i++) {
     id++;
+    Switches[i] = nullptr;
     tmpCfg.clear();
     // prepare the page key "swX"
     char key[10];
@@ -812,7 +817,7 @@ SwitchModule::SwitchCommandEnum SwitchModule::parseUsbCommand(const char* cmd) {
 bool SwitchModule::handlePacket(char* payload, Stream& out) {
     char* saveptr = nullptr;
     char* cmd = strtok_r(payload, ":", &saveptr);
-    int cfgSwitches = getConfiguredSwitch();
+
     if (cmd == nullptr) {
       out.print("<SW:ERR:NULLPTR>");
       return false;
@@ -881,7 +886,6 @@ bool SwitchModule::handlePacket(char* payload, Stream& out) {
       case SwitchCommandEnum::CmdBool:
       case SwitchCommandEnum::CmdString:
       case SwitchCommandEnum::SetSwitchName:
-      case  SwitchCommandEnum::CancelAsync: //va fatto, non è corretto così
         out.print("<SW:ERR:NOT_IMPL_METHOD>");
         return true;
 
@@ -894,6 +898,9 @@ bool SwitchModule::handlePacket(char* payload, Stream& out) {
         int numSwitches = getConfiguredSwitch(); 
     
         for (int i = 0; i < numSwitches; i++) {
+
+            if (Switches[i] == nullptr) continue;
+
             int value = Switches[i]->status();
             bool state = (value != 0);
             
@@ -926,7 +933,7 @@ bool SwitchModule::handlePacket(char* payload, Stream& out) {
         // Invia la risposta
         out.print("<SW:");
         out.print(_deviceStateBuffer);
-        out.println(">");
+        out.print(">");
         return true;
     }
    
@@ -968,12 +975,26 @@ bool SwitchModule::handlePacket(char* payload, Stream& out) {
     switch (command){
 
       case  SwitchCommandEnum::CanAsync:
-        if(isWritable(id)==1){
+        if(getType(id)==Type::Servo){
           out.print("<SW:TRUE>");
         } else {
           out.print("<SW:FALSE>");
         }
         return true;
+
+      case SwitchCommandEnum::CancelAsync:
+          if(getType(id) == Type::Servo){
+              if(getServoIsMoving(id) == 1){
+                  ServoOutput *servo = static_cast<ServoOutput *>(Switches[id]);
+                  servo->halt();
+                  out.print("<SW:OK>");
+              } else {
+                  out.print("<SW:ERR:NOT_MOVING>");
+              }
+          } else {
+              out.print("<SW:ERR:NOT_ASYNC_SWITCH>");
+          }
+          return true;
 
       case SwitchCommandEnum::GetSwitchName:
         out.print("<SW:");
@@ -1138,7 +1159,7 @@ bool SwitchModule::handlePacket(char* payload, Stream& out) {
 
 #pragma region Alpaca
 
-void SwitchModule::readNeedParameters(AsyncWebServerRequest* request, bool id=false, bool value=false, bool state=false){
+void SwitchModule::readNeedParameters(AsyncWebServerRequest* request, bool id, bool value, bool state){
 
   alP.id = -1;
   alP.state = -1;
@@ -1279,6 +1300,8 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
           char message[25];
 
           for (int i = 0; i < configuredSwitches ; i++) {
+
+              if (Switches[i] == nullptr) continue;
               JsonObject getSwitch = Value.add<JsonObject>();
               sprintf(message, "GetSwitch%d", i);
               getSwitch["Name"] = message;
@@ -1368,13 +1391,6 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
   switch (ret)
   {
 
-    case 0:
-          doc["ErrorMessage"] = "Unknow Error";
-          doc["ErrorNumber"] = 1025;
-          response->setLength();
-          request->send(response);
-          return;
-
     case -1:
           doc["ErrorMessage"] = "Switch ID out of range";
           doc["ErrorNumber"] = 1025;
@@ -1388,7 +1404,14 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
         response->setLength();
         request->send(response);
         return;
-    }
+
+    default:
+          doc["ErrorMessage"] = "Unknow Error";
+          doc["ErrorNumber"] = 1025;
+          response->setLength();
+          request->send(response);
+          return;
+  }
 
 
   switch (alpacaCmd)
@@ -1491,7 +1514,7 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
   //id is aready checked before
   readNeedParameters(request,true,true,true);
 
-  if(!isWritable(alP.id)){
+  if(isWritable(alP.id != 1)){
     doc["ErrorNumber"]=1035;
     doc["ErrorMessage"]="Switch not writable";
     response->setLength();
@@ -1547,6 +1570,10 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
   {
       case 1:
           break;
+      case -3:
+          doc["ErrorNumber"]  = 1035;
+          doc["ErrorMessage"] = "Switch not writable";
+          response->setLength(); request->send(response); return;
       case -4:
           doc["ErrorNumber"]  = 1025;
           doc["ErrorMessage"] = "Value given below minimum value allowed";
