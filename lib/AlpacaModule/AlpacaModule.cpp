@@ -19,9 +19,22 @@ void AlpacaModule::init(AsyncWebServer& server) {
   setupManagementRoutes();
 }
 
+bool AlpacaModule::parseStrictUInt32(const char* s) {
+    if (s == nullptr || *s == '\0') return false;
+    if (s[0] == '-')                return false;
+    char* endPtr = nullptr;
+    errno = 0;
+    unsigned long v = strtoul(s, &endPtr, 10);
+    if (endPtr == s)        return false;
+    if (*endPtr != '\0')    return false;
+    if (errno == ERANGE)    return false;
+    if (v > UINT32_MAX)     return false;
+    return true;
+}
+
 void AlpacaModule::paramsMiddleware(AsyncWebServerRequest* request, ArMiddlewareNext next) {
   uint32_t currentStid = ++getInstance()._serverTransactionID;
-  request->setAttribute("stid", static_cast<long>(currentStid));
+  request->setAttribute("stid", String(currentStid));
   request->setAttribute("ctid", static_cast<long>(0));
 
   int paramsNr = request->params();
@@ -30,26 +43,18 @@ void AlpacaModule::paramsMiddleware(AsyncWebServerRequest* request, ArMiddleware
     const char* name = p->name().c_str();
     const char* val  = p->value().c_str();
 
-    if (strcasecmp(name, "clienttransactionid") == 0) {
-      request->setAttribute("ctid", static_cast<long>(strtoul(val, nullptr, 10)));
-      continue;
-    }
-    /*
-    if (strcasecmp(name, "id") == 0)         { request->setAttribute("id", val); continue; }
-    if (strcasecmp(name, "value") == 0)      { request->setAttribute("value", val); continue; }
-    */
-    if (strcasecmp(name, "brightness") == 0) { request->setAttribute("brightness", val); continue; }
-
-    if (strcasecmp(name, "state") == 0) {
-      if (strcasecmp(val, "true") == 0)       request->setAttribute("state", static_cast<long>(1));
-        else if (strcasecmp(val, "false") == 0) request->setAttribute("state", static_cast<long>(0));
+    if (strcasecmp(name, "clienttransactionid") == 0){
+      if(parseStrictUInt32(val)) {
+        request->setAttribute("ctid", val); 
+        continue;
       }
+    }
+    if (strcasecmp(name, "brightness") == 0) { request->setAttribute("brightness", val); continue; }
 
  }
 
   next();
 }
-
 AsyncJsonResponse* AlpacaModule::prepareResponse(AsyncWebServerRequest* request) {
   AsyncJsonResponse* response = new AsyncJsonResponse();
   JsonObject doc = response->getRoot();
