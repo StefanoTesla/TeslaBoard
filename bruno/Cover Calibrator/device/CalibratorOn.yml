@@ -6,6 +6,12 @@ info:
 http:
   method: PUT
   url: "{{IP_ADDR}}:4567/api/v1/{{MOD_URL}}/0/calibratoron"
+  body:
+    type: multipart-form
+    data:
+      - name: brightness
+        type: text
+        value: "2047"
   auth: inherit
 
 runtime:

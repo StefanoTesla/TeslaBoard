@@ -17,6 +17,7 @@ AsyncMiddlewareFunction getParams(AlpacaModule::paramsMiddleware);
 void AlpacaModule::init(AsyncWebServer& server) {
   _server = &server;
   setupManagementRoutes();
+  setupAlpacaDiscovery();
 }
 
 bool AlpacaModule::parseStrictUInt32(const char* s) {
@@ -197,7 +198,7 @@ void AlpacaModule::setupAlpacaDiscovery() {
             if (strncmp("alpacadiscovery1", (char *)packet.data(), 16) != 0) {
                 return;
             }
-            packet.printf("{\"alpacaport\": %d}", 4567);
+            packet.printf("{\"AlpacaPort\": %d}", 4567);
         });
     }
 }

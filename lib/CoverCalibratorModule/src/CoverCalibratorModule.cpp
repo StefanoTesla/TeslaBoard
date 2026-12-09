@@ -159,30 +159,48 @@ void CoverCalibratorModule::loop(){
 #pragma region Serial
 /* SERIAL MANAGER */
 CoverCalibratorModule::CCCommandEnum CoverCalibratorModule::parseUsbCommand(const char* cmd) {
-    if (strcmp(cmd, "DEVICE_STATE") == 0)       return CCCommandEnum::DeviceState;
-    if (strcmp(cmd, "CAL_STATE") == 0)          return CCCommandEnum::CalibratorState;
-    if (strcmp(cmd, "COV_STATE") == 0)          return CCCommandEnum::CoverState;
-    if (strcmp(cmd, "CAL_BRI") == 0)            return CCCommandEnum::Brightness;
-    if (strcmp(cmd, "CAL_MAX_BRI") == 0)        return CCCommandEnum::MaxBrightness;
-    if (strcmp(cmd, "CAL_CHANGING") == 0)       return CCCommandEnum::CalibratorChanging;
-    if (strcmp(cmd, "CAL_OFF") == 0)            return CCCommandEnum::CalibratorOff;
-    if (strcmp(cmd, "CAL_ON") == 0)             return CCCommandEnum::CalibratorOn;
-    if (strcmp(cmd, "COV_MOVING") == 0)         return CCCommandEnum::CoverMoving;
-    if (strcmp(cmd, "COV_OPEN") == 0)           return CCCommandEnum::OpenCover;
-    if (strcmp(cmd, "COV_CLOSE") == 0)          return CCCommandEnum::CloseCover;
-    if (strcmp(cmd, "COV_HALT") == 0)           return CCCommandEnum::HaltCover;
-    if (strcmp(cmd, "DESC") == 0)               return CCCommandEnum::Desc;
-    if (strcmp(cmd, "INT_VRS") == 0)            return CCCommandEnum::IntVersion;
-    if (strcmp(cmd, "NAME") == 0)               return CCCommandEnum::Name;
-    if (strcmp(cmd, "SUP_ACTIONS") == 0)        return CCCommandEnum::SupportedActions;
-    if (strcmp(cmd, "ACTION") == 0)             return CCCommandEnum::Action;
-    if (strcmp(cmd, "CMD_BLIND") == 0)          return CCCommandEnum::CmdBlind;
-    if (strcmp(cmd, "CMD_BOOL") == 0)           return CCCommandEnum::CmdBool;
-    if (strcmp(cmd, "CMD_STRING") == 0)         return CCCommandEnum::CmdString;
-    if (strcmp(cmd, "CONNECT") == 0)            return CCCommandEnum::Connect;
-    if (strcmp(cmd, "CONNECTING") == 0)         return CCCommandEnum::Connecting;
-    if (strcmp(cmd, "DISCONNECT") == 0)         return CCCommandEnum::Disconnect;
-    if (strcmp(cmd, "CONNECTED") == 0)          return CCCommandEnum::Connected;
+    switch (*cmd)
+    {
+
+    case 'a':
+        if (strcmp(cmd, "ACTION") == 0)             return CCCommandEnum::Action;
+        break;
+    case 'c':
+        if (strcmp(cmd, "CAL_STATE") == 0)          return CCCommandEnum::CalibratorState;
+        if (strcmp(cmd, "COV_STATE") == 0)          return CCCommandEnum::CoverState;
+        if (strcmp(cmd, "CAL_BRI") == 0)            return CCCommandEnum::Brightness;
+        if (strcmp(cmd, "CAL_MAX_BRI") == 0)        return CCCommandEnum::MaxBrightness;
+        if (strcmp(cmd, "CAL_CHANGING") == 0)       return CCCommandEnum::CalibratorChanging;
+        if (strcmp(cmd, "CAL_OFF") == 0)            return CCCommandEnum::CalibratorOff;
+        if (strcmp(cmd, "CAL_ON") == 0)             return CCCommandEnum::CalibratorOn;
+        if (strcmp(cmd, "COV_MOVING") == 0)         return CCCommandEnum::CoverMoving;
+        if (strcmp(cmd, "COV_OPEN") == 0)           return CCCommandEnum::OpenCover;
+        if (strcmp(cmd, "COV_CLOSE") == 0)          return CCCommandEnum::CloseCover;
+        if (strcmp(cmd, "COV_HALT") == 0)           return CCCommandEnum::HaltCover;
+        if (strcmp(cmd, "CMD_BLIND") == 0)          return CCCommandEnum::CmdBlind;
+        if (strcmp(cmd, "CMD_BOOL") == 0)           return CCCommandEnum::CmdBool;
+        if (strcmp(cmd, "CMD_STRING") == 0)         return CCCommandEnum::CmdString;
+        if (strcmp(cmd, "CONNECT") == 0)            return CCCommandEnum::Connect;
+        if (strcmp(cmd, "CONNECTING") == 0)         return CCCommandEnum::Connecting;
+        if (strcmp(cmd, "CONNECTED") == 0)          return CCCommandEnum::Connected;
+
+    case 'd':
+        if (strcmp(cmd, "DEVICE_STATE") == 0)       return CCCommandEnum::DeviceState;
+        if (strcmp(cmd, "DESC") == 0)               return CCCommandEnum::Desc;
+        if (strcmp(cmd, "DISCONNECT") == 0)         return CCCommandEnum::Disconnect;
+        break;
+    
+    case 'i':
+        if (strcmp(cmd, "INT_VRS") == 0)            return CCCommandEnum::IntVersion;
+    
+    case 'n':
+        if (strcmp(cmd, "NAME") == 0)               return CCCommandEnum::Name;
+    case 's':
+        if (strcmp(cmd, "SUP_ACTIONS") == 0)        return CCCommandEnum::SupportedActions;
+    default:
+        break;
+    }
+
 
   LOGI("Command not found: %s",cmd);
   return CCCommandEnum::Unknown;
@@ -398,7 +416,7 @@ bool CoverCalibratorModule::handlePacket(char* payload, Stream& out) {
     #pragma endregion
 
     // Se siamo qui, il comando non è stato gestito
-    LOGI("Command not handled: %s", cmd);
+    LOGE("Command not handled: %s", cmd);
     out.print("<CC:ERR:UNKNOW_CMD>");
     return false;
 }
@@ -453,7 +471,6 @@ CoverCalibratorModule::CCCommandEnum CoverCalibratorModule::parseGetAlpacaComman
             if (strcmp(subPath, "calibratorstate") == 0)    return CCCommandEnum::CalibratorState;
             if (strcmp(subPath, "covermoving") == 0)     return CCCommandEnum::CoverMoving;
             if (strcmp(subPath, "coverstate") == 0)      return CCCommandEnum::CoverState;
-            if (strcmp(subPath, "maxbrightness") == 0)         return CCCommandEnum::MaxBrightness;
             if (strcmp(subPath, "connected") == 0)          return CCCommandEnum::Connected;//common
             if (strcmp(subPath, "connecting") == 0)         return CCCommandEnum::Connecting;//common
     break;
@@ -468,6 +485,9 @@ CoverCalibratorModule::CCCommandEnum CoverCalibratorModule::parseGetAlpacaComman
     break;
     case 's':
             if (strcmp(subPath, "supportedactions") == 0)   return CCCommandEnum::SupportedActions;//common
+    break;
+    case 'm':
+        if (strcmp(subPath, "maxbrightness") == 0)         return CCCommandEnum::MaxBrightness;
     break;
     case 'n':
             if (strcmp(subPath, "name") == 0)               return CCCommandEnum::Name;//common
@@ -556,6 +576,13 @@ void CoverCalibratorModule::handleAlpacaRequest(AsyncWebServerRequest* request){
                 if(!cover.isEnable()){
                     return alpaca.methodNotImplemented(request);
                 }
+                if(cover.isMoving()){
+                    doc["ErrorNumber"] = 1035;
+                    doc["ErrorMessage"] = "Cover is moving";
+                    response->setLength();
+                    request->send(response);
+                    return;
+                }
                 cover.close();
                 break;
 
@@ -569,6 +596,13 @@ void CoverCalibratorModule::handleAlpacaRequest(AsyncWebServerRequest* request){
             case CCCommandEnum::OpenCover:
                 if(!cover.isEnable()){
                     return alpaca.methodNotImplemented(request);
+                }
+                if(cover.isMoving()){
+                    doc["ErrorNumber"] = 1035;
+                    doc["ErrorMessage"] = "Cover is moving";
+                    response->setLength();
+                    request->send(response);
+                    return;
                 }
                 cover.open();
                 break;
