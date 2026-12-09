@@ -80,6 +80,13 @@ private:
 
   CCCommandEnum alpacaCmd = CCCommandEnum::Unknown;
 
+  struct CCAlpacaParams {
+    int brightness = -1;
+  };
+
+  CCAlpacaParams alP;
+
+  void readNeedParameters(AsyncWebServerRequest* request, brightness=true);
   void handleAlpacaRequest(AsyncWebServerRequest* request);
 
 };
