@@ -43,7 +43,8 @@ protected:
 
 private:
     PWMManager* chMgr;
-    
+    bool parseStrictUInt32(const char* s);
+
     enum class CCCommandEnum : uint8_t {
         Unknown = 0,
         Desc,
