@@ -430,9 +430,12 @@ void CoverCalibratorModule::readNeedParameters(AsyncWebServerRequest* request, b
   for (int i = 0; i < paramsNr; i++) {
     const AsyncWebParameter* p = request->getParam(i);
     const char* name = p->name().c_str();
-
-    if (value && strcasecmp(name, "brightness") == 0 ){ 
-      alP.value = p->value().toInt();
+    const char* val  = p->value().c_str();
+    
+    if (val && strcasecmp(name, "brightness") == 0 ){ 
+      if(parseStrictUInt32(val){
+        alP.value = p->value().toInt();
+        }
       return; 
     }
 
