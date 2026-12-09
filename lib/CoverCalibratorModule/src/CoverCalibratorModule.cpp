@@ -409,6 +409,36 @@ bool CoverCalibratorModule::handlePacket(char* payload, Stream& out) {
 
 #pragma region Alpaca
 
+bool CoverCalibratorModule::parseStrictUInt32(const char* s) {
+    if (s == nullptr || *s == '\0') return false;
+    if (s[0] == '-')                return false;
+    char* endPtr = nullptr;
+    errno = 0;
+    unsigned long v = strtoul(s, &endPtr, 10);
+    if (endPtr == s)        return false;
+    if (*endPtr != '\0')    return false;
+    if (errno == ERANGE)    return false;
+    if (v > UINT32_MAX)     return false;
+    return true;
+}
+
+void CoverCalibratorModule::readNeedParameters(AsyncWebServerRequest* request, bool brightness){
+
+  alP.brightness = -1;
+
+  int paramsNr = request->params();
+  for (int i = 0; i < paramsNr; i++) {
+    const AsyncWebParameter* p = request->getParam(i);
+    const char* name = p->name().c_str();
+
+    if (value && strcasecmp(name, "brightness") == 0 ){ 
+      alP.value = p->value().toInt();
+      return; 
+    }
+
+  }
+}
+
 CoverCalibratorModule::CCCommandEnum CoverCalibratorModule::parseGetAlpacaCommand(const char* subPath) {
   switch (*subPath)
   {
@@ -507,7 +537,9 @@ void CoverCalibratorModule::handleAlpacaRequest(AsyncWebServerRequest* request){
                     if(!calibrator.isEnable()){
                         return alpaca.methodNotImplemented(request);
                     }
-                    int brightness = request->getAttribute("brightness").toInt();
+
+                  readNeedParameters(request);
+                    int brightness = alP.brightmess;
                     if( brightness < 0 || brightness > calibrator.getMaxBrightness()){
                         doc["ErrorNumber"] = 1025;
                         doc["ErrorMessage"] = "Brightness outside limits";
