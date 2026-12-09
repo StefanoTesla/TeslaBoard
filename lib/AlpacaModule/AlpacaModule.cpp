@@ -49,7 +49,6 @@ void AlpacaModule::paramsMiddleware(AsyncWebServerRequest* request, ArMiddleware
         continue;
       }
     }
-    if (strcasecmp(name, "brightness") == 0) { request->setAttribute("brightness", val); continue; }
 
  }
 

@@ -433,8 +433,8 @@ void CoverCalibratorModule::readNeedParameters(AsyncWebServerRequest* request, b
     const char* val  = p->value().c_str();
     
     if (val && strcasecmp(name, "brightness") == 0 ){ 
-      if(parseStrictUInt32(val){
-        alP.value = p->value().toInt();
+      if(parseStrictUInt32(val)){
+        alP.brightness = p->value().toInt();
         }
       return; 
     }
@@ -541,8 +541,8 @@ void CoverCalibratorModule::handleAlpacaRequest(AsyncWebServerRequest* request){
                         return alpaca.methodNotImplemented(request);
                     }
 
-                  readNeedParameters(request);
-                    int brightness = alP.brightmess;
+                    readNeedParameters(request);
+                    int brightness = alP.brightness;
                     if( brightness < 0 || brightness > calibrator.getMaxBrightness()){
                         doc["ErrorNumber"] = 1025;
                         doc["ErrorMessage"] = "Brightness outside limits";

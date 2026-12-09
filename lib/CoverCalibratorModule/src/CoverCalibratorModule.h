@@ -87,7 +87,7 @@ private:
 
   CCAlpacaParams alP;
 
-  void readNeedParameters(AsyncWebServerRequest* request, brightness=true);
+  void readNeedParameters(AsyncWebServerRequest* request, bool brightness=true);
   void handleAlpacaRequest(AsyncWebServerRequest* request);
 
 };
