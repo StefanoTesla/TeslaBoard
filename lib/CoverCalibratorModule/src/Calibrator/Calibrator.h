@@ -38,16 +38,23 @@ public:
     void begin(const JsonDocument& shutter);
     bool isEnable(){ return moduleEnable; }
 
-    bool isActive() { return active; }
     void shutDown(){
-        status = Status::Off;
-        calibrator.write(0);
+        if(isEnable()){
+            status = Status::Off;
+            _brightness = 0;
+            calibrator.write(_brightness);
+        }
+
     }
-    void setBrightness(int brightness){ 
-        status = Status::Ready;   
-        calibrator.write(brightness);
+    void setBrightness(int brightness){
+        if(isEnable){
+            status = Status::Ready;   
+            _brightness = brightness;
+            calibrator.write(_brightness);
+        }
+
     }
-    int getBrightness(){ return calibrator.status(); }
+    int getBrightness(){ return _brightness; }
     int getMaxBrightness(){ return calibrator.getMax(); }
     Status getStatus() const;
 
@@ -57,7 +64,10 @@ public:
 
 
 private:
-    void updateStatus();
+    //Reading the ledc channel can (rarelly)
+    //jump on rounding problem, this cause ascom error and flat are not maded.
+    //we use a variable just to print out the value was commanded
+    int _brightness;
 };
 
 #endif
