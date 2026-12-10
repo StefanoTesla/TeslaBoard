@@ -47,7 +47,7 @@ public:
 
     }
     void setBrightness(int brightness){
-        if(isEnable){
+        if(isEnable()){
             status = Status::Ready;   
             _brightness = brightness;
             calibrator.write(_brightness);
