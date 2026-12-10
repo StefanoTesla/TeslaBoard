@@ -1390,6 +1390,8 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
 
   switch (ret)
   {
+    case 1:
+          break;
 
     case -1:
           doc["ErrorMessage"] = "Switch ID out of range";
@@ -1422,8 +1424,7 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
       break;
 
     case SwitchCommandEnum::CanWrite:
-      if(Switches[alP.id]->getType() != Type::Input
-          && Switches[alP.id]->getType() != Type::Virtual){
+      if(Switches[alP.id]->getType() != Type::Input && Switches[alP.id]->getType() != Type::Virtual){
         doc["Value"]= true;
       } else {
         doc["Value"]= false;
