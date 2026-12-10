@@ -639,18 +639,16 @@ void CoverCalibratorModule::handleAlpacaRequest(AsyncWebServerRequest* request){
                 {
                     JsonArray valueArray = doc["Value"].to<JsonArray>();
                     JsonObject calibStateObj = valueArray.add<JsonObject>();
+
+
                     calibStateObj["Name"] = "CalibratorState";
                     calibStateObj["Value"] = calibrator.getStatus();
                     
-                    JsonObject calibReadyObj = valueArray.add<JsonObject>();
-                    calibReadyObj["Name"] = "CalibratorReady";
-                    if(calibrator.getStatus() == 0){
-                        calibReadyObj["Value"] = false;
-                    } else {
-                        calibReadyObj["Value"] = true;
-                    }
-                    
                     if(calibrator.getStatus() != 0){
+                        JsonObject calibReadyObj = valueArray.add<JsonObject>();
+                        calibReadyObj["Name"] = "CalibratorChanging";
+                        calibReadyObj["Value"] = false;
+                    
                         JsonObject brightnessObj = valueArray.add<JsonObject>();
                         brightnessObj["Name"] = "Brightness";
                         brightnessObj["Value"] = calibrator.getBrightness();
