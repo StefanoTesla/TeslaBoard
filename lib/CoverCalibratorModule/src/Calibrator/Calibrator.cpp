@@ -30,7 +30,7 @@ void Calibrator::begin(const JsonDocument& doc) {
     calibrator.jsonSetup(calib, true);
   }
 
-  LOGV("Calibrator END");
+  active = false;
 }
 
 void Calibrator::getConfiguration(JsonObject obj) {
@@ -111,7 +111,8 @@ void Calibrator::loop() { updateStatus(); }
 
 void Calibrator::updateStatus() {
   if (moduleEnable) {
-    if (getBrightness() == 0) {
+
+    if(!active){
       status = Off;
     } else {
       status = Ready;

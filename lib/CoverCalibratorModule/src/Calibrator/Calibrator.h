@@ -24,7 +24,7 @@ private:
     PWMOutput calibrator;
     
     bool moduleEnable = false;
-
+    bool active = false;
     Status status = NotPresent;
     
     JsonDocument tmpCfg;
@@ -39,7 +39,11 @@ public:
     void loop();
     bool isEnable(){ return moduleEnable; }
 
-    void setBrightness(int brightness){ calibrator.write(brightness); }
+    bool isActive() { return active; }
+    void setBrightness(int brightness){ 
+        active = true;    
+        calibrator.write(brightness);
+    }
     int getBrightness(){ return calibrator.status(); }
     int getMaxBrightness(){ return calibrator.getMax(); }
     Status getStatus() const;
