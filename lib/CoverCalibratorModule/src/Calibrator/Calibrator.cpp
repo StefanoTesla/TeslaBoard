@@ -28,9 +28,12 @@ void Calibrator::begin(const JsonDocument& doc) {
 
     JsonObjectConst calib = doc["outPWM"];
     calibrator.jsonSetup(calib, true);
+    status = Status::Off;
+  }else{
+    status = Status::NotPresent;
   }
 
-  active = false;
+  
 }
 
 void Calibrator::getConfiguration(JsonObject obj) {
@@ -105,22 +108,6 @@ void Calibrator::storeConfiguration(JsonObject calibratorObject) {
 
 #pragma endregion
 
-
-/* loop cycle, status and cycle update */
-void Calibrator::loop() { updateStatus(); }
-
-void Calibrator::updateStatus() {
-  if (moduleEnable) {
-
-    if(!active){
-      status = Off;
-    } else {
-      status = Ready;
-    }
-  } else {
-    status = NotPresent;
-  }
-}
 
 Calibrator::Status Calibrator::getStatus() const { return status; }
 

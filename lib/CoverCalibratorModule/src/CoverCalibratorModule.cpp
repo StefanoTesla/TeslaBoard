@@ -146,9 +146,6 @@ void CoverCalibratorModule::onAfterFullLoad(){
 void CoverCalibratorModule::loop(){
     
     if(isEnable()){
-        if(calibrator.isEnable()){
-            calibrator.loop();
-        }
         if(cover.isEnable()){
             cover.loop();
         }
@@ -551,7 +548,7 @@ void CoverCalibratorModule::handleAlpacaRequest(AsyncWebServerRequest* request){
                 if(!calibrator.isEnable()){
                     return alpaca.methodNotImplemented(request);
                 } else {
-                    calibrator.setBrightness(0);
+                    calibrator.shutDown();
                 }
                 break;
 

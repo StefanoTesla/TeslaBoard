@@ -36,16 +36,15 @@ public:
         {}
 
     void begin(const JsonDocument& shutter);
-    void loop();
     bool isEnable(){ return moduleEnable; }
 
     bool isActive() { return active; }
     void shutDown(){
-        active = false;
+        status = Status::Off;
         calibrator.write(0);
     }
     void setBrightness(int brightness){ 
-        active = true;    
+        status = Status::Ready;   
         calibrator.write(brightness);
     }
     int getBrightness(){ return calibrator.status(); }
