@@ -301,7 +301,7 @@ bool CoverCalibratorModule::handlePacket(char* payload, Stream& out) {
                 out.print("<CC:ERR:NOT_IMPL_METHOD>");
                 return false;
             }
-            calibrator.setBrightness(0);
+            calibrator.shutDown();
             out.print("<CC:OK>");
             return true;
 
@@ -551,7 +551,7 @@ void CoverCalibratorModule::handleAlpacaRequest(AsyncWebServerRequest* request){
                 if(!calibrator.isEnable()){
                     return alpaca.methodNotImplemented(request);
                 } else {
-                    calibrator.setBrightness(0);
+                    calibrator.shutDown();
                 }
                 break;
 

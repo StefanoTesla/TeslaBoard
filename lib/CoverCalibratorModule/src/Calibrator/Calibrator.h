@@ -40,6 +40,10 @@ public:
     bool isEnable(){ return moduleEnable; }
 
     bool isActive() { return active; }
+    void shutDown(){
+        active = false;
+        calibrator.write(0);
+    }
     void setBrightness(int brightness){ 
         active = true;    
         calibrator.write(brightness);
