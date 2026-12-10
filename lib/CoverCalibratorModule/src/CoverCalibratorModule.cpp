@@ -551,7 +551,7 @@ void CoverCalibratorModule::handleAlpacaRequest(AsyncWebServerRequest* request){
                 if(!calibrator.isEnable()){
                     return alpaca.methodNotImplemented(request);
                 } else {
-                    calibrator.shutDown();
+                    calibrator.setBrightness(0);
                 }
                 break;
 
@@ -639,16 +639,18 @@ void CoverCalibratorModule::handleAlpacaRequest(AsyncWebServerRequest* request){
                 {
                     JsonArray valueArray = doc["Value"].to<JsonArray>();
                     JsonObject calibStateObj = valueArray.add<JsonObject>();
-
-
                     calibStateObj["Name"] = "CalibratorState";
                     calibStateObj["Value"] = calibrator.getStatus();
                     
-                    if(calibrator.getStatus() != 0){
-                        JsonObject calibReadyObj = valueArray.add<JsonObject>();
-                        calibReadyObj["Name"] = "CalibratorChanging";
+                    JsonObject calibReadyObj = valueArray.add<JsonObject>();
+                    calibReadyObj["Name"] = "CalibratorReady";
+                    if(calibrator.getStatus() == 0){
                         calibReadyObj["Value"] = false;
+                    } else {
+                        calibReadyObj["Value"] = true;
+                    }
                     
+                    if(calibrator.getStatus() != 0){
                         JsonObject brightnessObj = valueArray.add<JsonObject>();
                         brightnessObj["Name"] = "Brightness";
                         brightnessObj["Value"] = calibrator.getBrightness();

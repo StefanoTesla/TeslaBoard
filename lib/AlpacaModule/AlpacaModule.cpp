@@ -47,7 +47,7 @@ void AlpacaModule::paramsMiddleware(AsyncWebServerRequest* request, ArMiddleware
     if (strcasecmp(name, "clienttransactionid") == 0){
       if(parseStrictUInt32(val)) {
         request->setAttribute("ctid", val); 
-        continue;
+        break;
       }
     }
 
