@@ -95,6 +95,8 @@ void AlpacaModule::noActions(AsyncWebServerRequest* request) {
   request->send(response);
 }
 
+
+#pragma region Alpaca Management Routes
 void AlpacaModule::setupManagementRoutes() {
   constexpr char MGMT_PREFIX[] = "/management";
   constexpr size_t MGMT_PREFIX_LEN = sizeof(MGMT_PREFIX) - 1; // 11
@@ -188,6 +190,8 @@ void AlpacaModule::setupManagementRoutes() {
     request->send(404, "text/plain", "Management endpoint not found");
   }).addMiddleware(&getParams);
 }
+
+#pragma endregion
 
 void AlpacaModule::setupAlpacaDiscovery() {
     if (_udp.listen(32227)) {

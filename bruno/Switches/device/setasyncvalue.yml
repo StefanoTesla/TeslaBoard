@@ -11,10 +11,10 @@ http:
     data:
       - name: id
         type: text
-        value: "4"
+        value: "3"
       - name: Value
         type: text
-        value: "0"
+        value: "1"
   auth: inherit
 
 runtime:

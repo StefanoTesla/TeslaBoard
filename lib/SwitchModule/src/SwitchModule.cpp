@@ -1470,18 +1470,8 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
     case SwitchCommandEnum::CancelAsync:
       found = true;
       if(Switches[alP.id]->getType() == Type::Servo){
-
-        if(getServoIsMoving(alP.id)){
-            ServoOutput *servo = static_cast<ServoOutput *>(Switches[alP.id]);
-            servo->halt();
-            break;
-        } else {
-          doc["ErrorMessage"] = "Servo is not moving";
-          doc["ErrorNumber"] = 1035;
-          response->setLength();
-          request->send(response);
-          return;
-        }
+        ServoOutput *servo = static_cast<ServoOutput *>(Switches[alP.id]);
+        servo->halt();
       }
 
       doc["ErrorMessage"] = "Unable to stop async motion on non async switch type";
@@ -1515,7 +1505,9 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
   //id is aready checked before
   readNeedParameters(request,true,true,true);
 
-  if(isWritable(alP.id != 1)){
+  ret = isWritable(alP.id);
+
+  if(ret != 1){
     doc["ErrorNumber"]=1035;
     doc["ErrorMessage"]="Switch not writable";
     response->setLength();
