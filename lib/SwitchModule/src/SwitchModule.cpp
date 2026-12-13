@@ -1516,7 +1516,7 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
   readNeedParameters(request,true,true,true);
 
   if(isWritable(alP.id != 1)){
-    doc["ErrorNumber"]=1035;
+    doc["ErrorNumber"]=1024;
     doc["ErrorMessage"]="Switch not writable";
     response->setLength();
     request->send(response);
@@ -1572,7 +1572,7 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
       case 1:
           break;
       case -3:
-          doc["ErrorNumber"]  = 1035;
+          doc["ErrorNumber"]  = 1024;
           doc["ErrorMessage"] = "Switch not writable";
           response->setLength(); request->send(response); return;
       case -4:
