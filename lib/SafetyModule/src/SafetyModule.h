@@ -14,8 +14,6 @@
 #define SAFETY_SCHEMA_NAME "sfcfg"
 #define SAFETY_MAX_CONDITIONS 20
 
-class SwitchModule;
-
 
 class SafetyModule : public BaseModule {
 public:

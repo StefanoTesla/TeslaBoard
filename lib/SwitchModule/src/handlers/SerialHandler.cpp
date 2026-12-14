@@ -1,4 +1,19 @@
 #include "../SwitchModule.h"
+#define LOG_TAG "Switch Serial Handler"
+#ifdef SWITCHES_LOG
+  #define LOGV(...) ESP_LOGV(LOG_TAG, __VA_ARGS__)
+  #define LOGD(...) ESP_LOGD(LOG_TAG, __VA_ARGS__)
+  #define LOGI(...) ESP_LOGI(LOG_TAG, __VA_ARGS__)
+  #define LOGW(...) ESP_LOGW(LOG_TAG, __VA_ARGS__)
+  #define LOGE(...) ESP_LOGE(LOG_TAG, __VA_ARGS__)
+#else
+  #define LOGV(...) do {} while (0)
+  #define LOGD(...) do {} while (0)
+  #define LOGI(...) do {} while (0)
+  #define LOGW(...) do {} while (0)
+  #define LOGE(...) ESP_LOGE(LOG_TAG, __VA_ARGS__)
+#endif
+
 
 static void swOk(Stream& out)                    { out.print("<SW:OK>"); }
 static void swMsg(Stream& out, const char* m)  { out.printf("<SW:%s>", m); }
@@ -7,7 +22,7 @@ static void swInt(Stream& out, long v)           { out.printf("<SW:%ld>", v); }
 static void swStr(Stream& out, const char* s)    { out.printf("<SW:%s>", s); }
 static void swErr(Stream& out, const char* code) { out.printf("<SW:ERR:%s>", code); }
 
-void SwitchModule::formatOutput(const CommandResult& r, Stream& out) {
+void SwitchModule::formatSerialOutput(const CommandResult& r, Stream& out) {
     if (r.error != Err::Ok) {
         swErr(out, errToken(r.error));
         return;
@@ -166,16 +181,13 @@ void SwitchModule::serialHandler(char* payload, Stream& out) {
           offset += snprintf(_deviceStateBuffer + offset, BUFFER_SIZE - offset, ";");
         }
       }
-            // Invia la risposta
-      out.print("<SW:");
-      out.print(_deviceStateBuffer);
-      out.print(">");
+      // Invia la risposta
+      swStr(out,_deviceStateBuffer);
       return;
     }
     
-;
-    
     if(need.id){
+      LOGE("Need id");
       char* chStr = strtok_r(nullptr, ":", &saveptr);
 
         if (chStr == nullptr || *chStr == '\0') {
@@ -194,11 +206,8 @@ void SwitchModule::serialHandler(char* payload, Stream& out) {
         }
 
         id = static_cast<int>(val);
-
-        if(isValidID(id) != 1){
-          swErr(out,"SW_ID_UNVALID");
-          return;
-        }
+        
+        LOGE("Id given is %d",value);
     }
 
     if(need.value && need.state){
@@ -206,6 +215,7 @@ void SwitchModule::serialHandler(char* payload, Stream& out) {
       return;
     }
     if(need.value){
+        LOGE("Need value");
         valueStr = strtok_r(nullptr, ":", &saveptr);
         if (valueStr == nullptr || *valueStr == '\0') {
           swErr(out,"VALUE_NULLPTR");
@@ -219,9 +229,11 @@ void SwitchModule::serialHandler(char* payload, Stream& out) {
           return;
         }
         value = static_cast<int>(val);
+        LOGE("Value given is %d",value);
     }
 
     if(need.state){
+        LOGE("Need state");
         stateStr = strtok_r(nullptr, ":", &saveptr);
         if (stateStr == nullptr) {
           swErr(out,"STATE_NULLPTR");
@@ -229,9 +241,11 @@ void SwitchModule::serialHandler(char* payload, Stream& out) {
         }
         if(strcasecmp(stateStr,"true")==0){
           state= true;
+          LOGE("State is true");
         } else if(strcasecmp(stateStr,"false") == 0){
           state = false;
         } else {
+          LOGE("State is false");
           swErr(out,"STATE_MALFORMED");
           return;
         }
@@ -239,7 +253,7 @@ void SwitchModule::serialHandler(char* payload, Stream& out) {
     }
 
     CommandResult r = executeCommand(command,need, id, value, state);
-    formatOutput(r, out);
+    formatSerialOutput(r, out);
     return;
   }
 

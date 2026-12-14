@@ -14,6 +14,8 @@
 #include <BaseModule.h>
 #include <NVSManager.h>
 #include "AlpacaModule.h"
+#include "BoardModule.h"
+extern BoardModule Board;  
 
 #define SWITCH_SCHEMA_VERSION 1
 #define SWITCH_SCHEMA_NAME "switchcfg"
@@ -211,8 +213,9 @@ private:
 
   CommandResult executeCommand(SwitchCommandEnum cmd,const CmdNeeds& n, int id, int value, bool state);
 
-  static void formatOutput(const CommandResult& r, Stream& out);
+  static void formatSerialOutput(const CommandResult& r, Stream& out);
   static const char* errToken(Err e);
+  String _fullName;
 };
 
 #endif

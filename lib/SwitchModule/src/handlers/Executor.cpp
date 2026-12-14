@@ -1,8 +1,23 @@
 #include "../SwitchModule.h"
+#define LOG_TAG "Switch Executor"
+#ifdef SWITCHES_LOG
+  #define LOGV(...) ESP_LOGV(LOG_TAG, __VA_ARGS__)
+  #define LOGD(...) ESP_LOGD(LOG_TAG, __VA_ARGS__)
+  #define LOGI(...) ESP_LOGI(LOG_TAG, __VA_ARGS__)
+  #define LOGW(...) ESP_LOGW(LOG_TAG, __VA_ARGS__)
+  #define LOGE(...) ESP_LOGE(LOG_TAG, __VA_ARGS__)
+#else
+  #define LOGV(...) do {} while (0)
+  #define LOGD(...) do {} while (0)
+  #define LOGI(...) do {} while (0)
+  #define LOGW(...) do {} while (0)
+  #define LOGE(...) ESP_LOGE(LOG_TAG, __VA_ARGS__)
+#endif
 
 
 SwitchModule::CommandResult SwitchModule::executeCommand(SwitchCommandEnum cmd, const CmdNeeds& n, int id, int value, bool state) {
     //Validation
+
     if (n.id && isValidID(id) != 1) {
         return { Err::InvalidId, ResultTag::None };
     }
@@ -22,7 +37,7 @@ SwitchModule::CommandResult SwitchModule::executeCommand(SwitchCommandEnum cmd, 
         }
     }
     
-    bool async;
+    bool async = false;
 
     switch (cmd){
 
@@ -36,6 +51,9 @@ SwitchModule::CommandResult SwitchModule::executeCommand(SwitchCommandEnum cmd, 
         case SwitchCommandEnum::SetSwitchName:
             return {Err::NotImplemented};
 
+        case SwitchCommandEnum::Name:
+            _fullName = getIdentifier() + " - " + Board.getIdentifier();
+            return {Err::Ok, ResultTag::String,false,0,_fullName.c_str()};
         case SwitchCommandEnum::Description:
             return {Err::Ok, ResultTag::String,false,0,DRIVER_DESCRIPTION};
 
@@ -91,15 +109,13 @@ SwitchModule::CommandResult SwitchModule::executeCommand(SwitchCommandEnum cmd, 
         case SwitchCommandEnum::SetSwitchAsyncValue:
             if (getType(id) != Type::Servo) return {Err::NotAsyncSwitch, ResultTag::None};
             async = true;
+            LOGE("Asyn functionality requested");
         case SwitchCommandEnum::SetSwitchValue:      
         case SwitchCommandEnum::SetSwitchState:
             if(n.state){
                 if(state){
-                    value = Switches[id]->getMax();
-                } else {
-                    value = Switches[id]->getMin();
-                }
-                
+                    value = state ? Switches[id]->getMax() : Switches[id]->getMin();
+                }  
             }
         
             if(async){
