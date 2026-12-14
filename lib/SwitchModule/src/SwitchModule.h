@@ -19,6 +19,12 @@
 #define SWITCH_SCHEMA_NAME "switchcfg"
 #define SWITCH_MAX_SWITCHES 21
 
+#define DRIVER_VERSION "4.0.1"
+#define DRIVER_DESCRIPTION "Switch driver with reduced RAM usage"
+#define DRIVER_INFO "Switch module handled by TeslaBoard"
+#define INTERFACE_VERSION 3
+#define ALPACA_SW_PREFIX "/api/v1/switch/0/"
+
 class SwitchModule : public BaseModule {
 public:
   enum Type { NotPresent =0, Input, Output, PWM, Servo, Virtual };
@@ -29,7 +35,7 @@ public:
   void loop();
 
   int getConfiguredSwitch(){return configuredSwitches;}
-  bool handlePacket(char* payload, Stream& out);
+  void serialHandler(char* payload, Stream& out);
   void reportSwitchState(int id,JsonObject state);
   
   int isValidID(int id);
@@ -68,6 +74,7 @@ private:
   static char _deviceStateBuffer[512];
   unsigned int configuredSwitches;
 
+  void setupAlpacaRoutes();
   void validateSwitches(const JsonArray &switches, JsonObject response);
   int validateSwitchType(Type type, const JsonObject &singleSW);
   void checkIfRebootNeeded(int id, Type type, const JsonObject &singleSW,
@@ -139,6 +146,73 @@ private:
 
   void readNeedParameters(AsyncWebServerRequest* request, bool id=false, bool value=false, bool state=false);
   void handleAlpacaRequest(AsyncWebServerRequest* request);
+
+  struct CmdNeeds {
+      bool id;
+      bool value;
+      bool state;
+  };
+
+  static CmdNeeds needsFor(SwitchCommandEnum cmd){
+    bool needId = false;
+    bool needValue = false;
+    bool needState = false;
+    switch (cmd)
+    {
+      case SwitchCommandEnum::GetSwitchState:
+      case SwitchCommandEnum::GetSwitchDesc:
+      case SwitchCommandEnum::GetSwitchName:
+      case SwitchCommandEnum::GetSwitchValue:
+      case SwitchCommandEnum::MaxSwitchValue:
+      case SwitchCommandEnum::MinSwitchValue:
+      case SwitchCommandEnum::CanWrite:
+      case SwitchCommandEnum::StateChangeComplete:
+      case SwitchCommandEnum::GetSwitchStep:
+      case SwitchCommandEnum::CanAsync:
+      case SwitchCommandEnum::CancelAsync:
+        needId = true;
+      break;
+
+      case SwitchCommandEnum::SetSwitchAsyncValue:
+      case SwitchCommandEnum::SetSwitchValue:
+        needId = true;
+        needValue = true;
+        break;
+
+
+      case SwitchCommandEnum::SetSwitchAsyncState:
+      case SwitchCommandEnum::SetSwitchState:
+        needId = true;
+        needState = true;
+        break;    
+    }
+    return {needId,needValue,needState};
+  }
+
+  enum class Err : int16_t {
+    Ok = 0,
+    InvalidId,
+    NotWritable,
+    ValueBelowMin,
+    ValueAboveMax,
+    NotAsyncSwitch,
+    NotImplemented,
+  };
+
+  enum class ResultTag : uint8_t { None, Bool, Int, String };
+
+  struct CommandResult {
+      Err         error;
+      ResultTag   tag;
+      bool        boolValue;
+      int32_t     intValue;
+      const char* stringValue;
+  };
+
+  CommandResult executeCommand(SwitchCommandEnum cmd,const CmdNeeds& n, int id, int value, bool state);
+
+  static void formatOutput(const CommandResult& r, Stream& out);
+  static const char* errToken(Err e);
 };
 
 #endif

@@ -107,7 +107,7 @@ void loop() {
       } else if (strcmp(moduleToken, "CC") == 0) {
         CoverCalibrator.handlePacket(payload, Serial);
       } else if (strcmp(moduleToken, "SW") == 0) {
-        Switches.handlePacket(payload, Serial);
+        Switches.serialHandler(payload, Serial);
       } else if (strcmp(moduleToken, "SF") == 0) {
         Safety.handlePacket(payload, Serial);
       } else {
