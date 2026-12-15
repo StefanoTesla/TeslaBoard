@@ -79,8 +79,7 @@ private:
   void setupAlpacaRoutes();
   void validateSwitches(const JsonArray &switches, JsonObject response);
   int validateSwitchType(Type type, const JsonObject &singleSW);
-  void checkIfRebootNeeded(int id, Type type, const JsonObject &singleSW,
-                           JsonObject response);
+  void checkIfRebootNeeded(int id, Type type, const JsonObject &singleSW, JsonObject response);
   static constexpr size_t UID_LENGTH = 8;
 
   static void generateSwitchUid(char uid[UID_LENGTH + 1]);
@@ -90,6 +89,13 @@ private:
   static bool uidAlreadyUsed(JsonArray switches, const char* uid);
 
   bool uidAlreadyUsedInOldConfiguration(const char* uid, int exceptIndex) const;
+
+  void allOn();
+  void allOff();
+
+#pragma region  Global Commands
+
+  static const char* const SUPPORTED_ACTIONS[];
 
   enum class SwitchCommandEnum : uint8_t {
     Unknown = 0,
@@ -103,19 +109,19 @@ private:
     CmdString,
     Connect,
     Disconnect,
-    GetSwitchState,
-    GetSwitchDesc,
+    GetSwitch,
+    GetSwitchDescription,
     GetSwitchName,
     GetSwitchValue,
     MaxSwitchValue,
     MinSwitchValue,
-    SetSwitchAsyncState,
-    SetSwitchAsyncValue,
-    SetSwitchState,
+    SetAsync,
+    SetAsyncValue,
+    SetSwitch,
     SetSwitchName,
     SetSwitchValue,
     StateChangeComplete,
-    GetSwitchStep,
+    SwitchStep,
     //properties
     Connected,
     Connecting,
@@ -127,68 +133,53 @@ private:
     MaxSwitch,
     Name,
     SupportedActions,
-    
-
   };
-
-  SwitchCommandEnum parseUsbCommand(const char* cmd);     
-  
-  SwitchCommandEnum parseGetAlpacaCommand(const char* cmd);
-  SwitchCommandEnum parsePutAlpacaCommand(const char* cmd);
-
-  SwitchCommandEnum alpacaCmd = SwitchCommandEnum::Unknown;
-
-  struct SwitchAlpacaParams {
-    int id = -1;
-    int value = -1;
-    int state = -1;
-  };
-
-  SwitchAlpacaParams alP;
-
-  void readNeedParameters(AsyncWebServerRequest* request, bool id=false, bool value=false, bool state=false);
-  void handleAlpacaRequest(AsyncWebServerRequest* request);
 
   struct CmdNeeds {
+      bool action;
       bool id;
       bool value;
       bool state;
   };
 
   static CmdNeeds needsFor(SwitchCommandEnum cmd){
+    bool needAction = false;
     bool needId = false;
     bool needValue = false;
     bool needState = false;
     switch (cmd)
     {
-      case SwitchCommandEnum::GetSwitchState:
-      case SwitchCommandEnum::GetSwitchDesc:
+      case SwitchCommandEnum::Action:
+        needAction = true;
+        break;
+      case SwitchCommandEnum::GetSwitch:
+      case SwitchCommandEnum::GetSwitchDescription:
       case SwitchCommandEnum::GetSwitchName:
       case SwitchCommandEnum::GetSwitchValue:
       case SwitchCommandEnum::MaxSwitchValue:
       case SwitchCommandEnum::MinSwitchValue:
       case SwitchCommandEnum::CanWrite:
       case SwitchCommandEnum::StateChangeComplete:
-      case SwitchCommandEnum::GetSwitchStep:
+      case SwitchCommandEnum::SwitchStep:
       case SwitchCommandEnum::CanAsync:
       case SwitchCommandEnum::CancelAsync:
         needId = true;
       break;
 
-      case SwitchCommandEnum::SetSwitchAsyncValue:
+      case SwitchCommandEnum::SetAsyncValue:
       case SwitchCommandEnum::SetSwitchValue:
         needId = true;
         needValue = true;
         break;
 
 
-      case SwitchCommandEnum::SetSwitchAsyncState:
-      case SwitchCommandEnum::SetSwitchState:
+      case SwitchCommandEnum::SetAsync:
+      case SwitchCommandEnum::SetSwitch:
         needId = true;
         needState = true;
         break;    
     }
-    return {needId,needValue,needState};
+    return {needAction,needId,needValue,needState};
   }
 
   enum class Err : int16_t {
@@ -199,9 +190,12 @@ private:
     ValueAboveMax,
     NotAsyncSwitch,
     NotImplemented,
+    ActionNotImplemented,
+    UnknowError,
+    EndOfSwitch
   };
 
-  enum class ResultTag : uint8_t { None, Bool, Int, String };
+  enum class ResultTag : uint8_t { None, Bool, Int, String, Actions };
 
   struct CommandResult {
       Err         error;
@@ -209,13 +203,44 @@ private:
       bool        boolValue;
       int32_t     intValue;
       const char* stringValue;
+      const char* const* actionsArray; 
   };
 
   CommandResult executeCommand(SwitchCommandEnum cmd,const CmdNeeds& n, int id, int value, bool state);
+#pragma endregion
+
+#pragma region Serial Handler
+  static const char* serialErrToken(Err e);
 
   static void formatSerialOutput(const CommandResult& r, Stream& out);
-  static const char* errToken(Err e);
+
+  SwitchCommandEnum parseUsbCommand(const char* cmd);     
   String _fullName;
+
+#pragma endregion
+
+#pragma region Alpaca Handler
+  SwitchCommandEnum parseGetAlpacaCommand(const char* cmd);
+  SwitchCommandEnum parsePutAlpacaCommand(const char* cmd);
+
+  struct SwitchAlpacaParams {
+    char action[30] = {}; 
+    int id = -1;
+    int value = -1;
+    int state = -1;
+  };
+
+  SwitchAlpacaParams alpaP;
+
+  char _DeviceStateName[25] = "";
+
+  void readNeedParameters(AsyncWebServerRequest* request, CmdNeeds needs);
+  void handleAlpacaRequest(AsyncWebServerRequest* request);
+  void formatAlpacaOutput(const CommandResult& r, JsonObject doc);
+
+  static int alpacaErrNumber(Err e);
+  static const char* alpacaErrMessage(Err e);
+#pragma endregion
 };
 
 #endif

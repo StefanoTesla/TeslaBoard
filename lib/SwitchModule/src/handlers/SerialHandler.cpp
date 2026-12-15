@@ -24,18 +24,39 @@ static void swErr(Stream& out, const char* code) { out.printf("<SW:ERR:%s>", cod
 
 void SwitchModule::formatSerialOutput(const CommandResult& r, Stream& out) {
     if (r.error != Err::Ok) {
-        swErr(out, errToken(r.error));
+        swErr(out, serialErrToken(r.error));
         return;
     }
     switch (r.tag) {
-        case ResultTag::None:   swOk(out);                    break;
-        case ResultTag::Bool:   swBool(out, r.boolValue);     break;
-        case ResultTag::Int:    swInt(out, r.intValue);       break;
-        case ResultTag::String: swStr(out, r.stringValue);    break;
+      case ResultTag::None:
+        swOk(out);
+        break;
+      
+      case ResultTag::Bool:
+        swBool(out, r.boolValue);
+        break;
+      
+      case ResultTag::Int:
+        swInt(out, r.intValue);
+        break;
+      
+      case ResultTag::String:
+        swStr(out, r.stringValue);
+        break;
+      
+      case ResultTag::Actions:
+        out.print("<SW:");
+        if (r.actionsArray != nullptr) {
+            for (int i = 0; r.actionsArray[i] != nullptr; i++) {
+                if (i > 0) out.print(",");
+                out.print(r.actionsArray[i]);
+            }
+        }
+        out.print(">");
     }
 }
 
-const char* SwitchModule::errToken(Err e) {
+const char* SwitchModule::serialErrToken(Err e) {
     switch (e) {
         case Err::Ok:             return "";
         case Err::InvalidId:      return "INVALID_ID";
@@ -44,6 +65,8 @@ const char* SwitchModule::errToken(Err e) {
         case Err::ValueAboveMax:  return "VALUE_ABOVE_MAX";
         case Err::NotAsyncSwitch: return "NOT_ASYNC_SWITCH";
         case Err::NotImplemented: return "NOT_IMPL_METHOD";
+        case Err::UnknowError:    return "UNKWON";
+        case Err::EndOfSwitch:    return "CMD_NOT_HANDLED";
         default:                  return "UNKNOW";
     }
 }
@@ -80,7 +103,7 @@ SwitchModule::SwitchCommandEnum SwitchModule::parseUsbCommand(const char* cmd) {
 
   case 'G':
     if (strcmp(cmd, "GET_SWITCH_VALUE") == 0)   return SwitchCommandEnum::GetSwitchValue;
-    if (strcmp(cmd, "GET_SWITCH_DESC") == 0)    return SwitchCommandEnum::GetSwitchDesc;
+    if (strcmp(cmd, "GET_SWITCH_DESC") == 0)    return SwitchCommandEnum::GetSwitchDescription;
     if (strcmp(cmd, "GET_SWITCH_NAME") == 0)    return SwitchCommandEnum::GetSwitchName;
     if (strcmp(cmd, "GET_SWITCH_MAX") == 0)     return SwitchCommandEnum::MaxSwitchValue;
     if (strcmp(cmd, "GET_SWITCH_MIN") == 0)     return SwitchCommandEnum::MinSwitchValue;
@@ -96,10 +119,10 @@ SwitchModule::SwitchCommandEnum SwitchModule::parseUsbCommand(const char* cmd) {
 
   case 'S':
     if (strcmp(cmd, "SET_VALUE") == 0)          return SwitchCommandEnum::SetSwitchValue;
-    if (strcmp(cmd, "SET") == 0)                return SwitchCommandEnum::SetSwitchState;
-    if (strcmp(cmd, "SET_ASYNC") == 0)          return SwitchCommandEnum::SetSwitchAsyncState;
-    if (strcmp(cmd, "SET_ASYNC_VAL") == 0)      return SwitchCommandEnum::SetSwitchAsyncValue;
-    if (strcmp(cmd, "STEP") == 0)               return SwitchCommandEnum::GetSwitchStep;
+    if (strcmp(cmd, "SET") == 0)                return SwitchCommandEnum::SetSwitch;
+    if (strcmp(cmd, "SET_ASYNC") == 0)          return SwitchCommandEnum::SetAsync;
+    if (strcmp(cmd, "SET_ASYNC_VAL") == 0)      return SwitchCommandEnum::SetAsyncValue;
+    if (strcmp(cmd, "STEP") == 0)               return SwitchCommandEnum::SwitchStep;
     if (strcmp(cmd, "STATE_CHANGE_OK") == 0)    return SwitchCommandEnum::StateChangeComplete;
     if (strcmp(cmd, "SET_NAME") == 0)           return SwitchCommandEnum::SetSwitchName;
     if (strcmp(cmd, "SUP_ACTIONS") == 0)        return SwitchCommandEnum::SupportedActions;

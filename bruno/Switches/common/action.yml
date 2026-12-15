@@ -6,6 +6,12 @@ info:
 http:
   method: PUT
   url: "{{IP_ADDR}}:4567/api/v1/{{MOD_URL}}/0/action"
+  body:
+    type: multipart-form
+    data:
+      - name: action
+        type: text
+        value: allOff
   auth: inherit
 
 runtime:

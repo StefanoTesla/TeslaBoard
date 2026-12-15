@@ -35,7 +35,7 @@ bool AlpacaModule::parseStrictUInt32(const char* s) {
 
 void AlpacaModule::paramsMiddleware(AsyncWebServerRequest* request, ArMiddlewareNext next) {
   uint32_t currentStid = ++getInstance()._serverTransactionID;
-  request->setAttribute("stid", String(currentStid));
+  request->setAttribute("stid", long(currentStid));
   request->setAttribute("ctid", static_cast<long>(0));
 
   int paramsNr = request->params();

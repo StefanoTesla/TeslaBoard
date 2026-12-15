@@ -6,10 +6,6 @@ info:
 http:
   method: PUT
   url: "{{IP_ADDR}}:4567/api/v1/{{MOD_URL}}/0/setswitchvalue"
-  params:
-    - name: ""
-      value: "10"
-      type: query
   body:
     type: multipart-form
     data:

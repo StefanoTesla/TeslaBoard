@@ -16,7 +16,7 @@
   #define LOGE(...) ESP_LOGE(LOG_TAG, __VA_ARGS__)
 #endif
 
-
+const char* const SwitchModule::SUPPORTED_ACTIONS[] = { "allOn", "allOff", nullptr };
 
 #pragma region Configuration
 
@@ -776,3 +776,31 @@ int SwitchModule::findSwitchByUid( const char* uid ) const {
     return -1;
 }
 
+void SwitchModule::allOn(){
+  for (int i = 0; i < configuredSwitches; i++)
+  {
+    if(isWritable(i) == 1){
+      int max = getMax(i);
+      if(getType(i) == Type::Servo){
+        setServoPositionAsync(i,max);
+      }else {
+        setSwitchValue(i,max);
+      }
+    }
+  }
+  
+}
+void SwitchModule::allOff(){
+  for (int i = 0; i < configuredSwitches; i++)
+  {
+    if(isWritable(i) == 1){
+      int min = getMin(i);
+      if(getType(i) == Type::Servo){
+        setServoPositionAsync(i,min);
+      }else {
+        setSwitchValue(i,min);
+      }
+    }
+  }
+  
+}

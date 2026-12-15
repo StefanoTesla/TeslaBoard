@@ -37,6 +37,7 @@ SwitchModule::CommandResult SwitchModule::executeCommand(SwitchCommandEnum cmd, 
         }
     }
     
+    int ret = 0;
     bool async = false;
 
     switch (cmd){
@@ -45,15 +46,47 @@ SwitchModule::CommandResult SwitchModule::executeCommand(SwitchCommandEnum cmd, 
             return {Err::Ok, ResultTag::Int, false, getConfiguredSwitch()};
 
         case SwitchCommandEnum::Action:
+            LOGE("Action requested: %s",alpaP.action);
+            if(SUPPORTED_ACTIONS[0] == nullptr){ return {Err::NotImplemented}; }
+            if(strcmp(alpaP.action,"allOn") == 0){
+                allOn();
+                return {Err::Ok,ResultTag::None};
+            } else if (strcmp(alpaP.action,"allOff") == 0){
+                allOff();
+                return {Err::Ok,ResultTag::None};
+            }
+            return {Err::ActionNotImplemented,ResultTag::None};
+
         case SwitchCommandEnum::CmdBlind:
         case SwitchCommandEnum::CmdBool:
         case SwitchCommandEnum::CmdString:
         case SwitchCommandEnum::SetSwitchName:
             return {Err::NotImplemented};
 
+        case SwitchCommandEnum::Connect:
+            if(isEnable()){
+                return {Err::Ok, ResultTag::Bool,true};
+            } else {
+                return {Err::Ok, ResultTag::Bool,false};
+            }
+        
+        case SwitchCommandEnum::Connecting:
+            return {Err::Ok, ResultTag::Bool,false};
+
+        case SwitchCommandEnum::Connected:
+            if(isEnable()){
+                return {Err::Ok, ResultTag::Bool,true};
+            } else {
+                return {Err::Ok, ResultTag::Bool,false};
+            }
+
+        case SwitchCommandEnum::Disconnect:
+            return {Err::Ok, ResultTag::None};
+
         case SwitchCommandEnum::Name:
             _fullName = getIdentifier() + " - " + Board.getIdentifier();
             return {Err::Ok, ResultTag::String,false,0,_fullName.c_str()};
+
         case SwitchCommandEnum::Description:
             return {Err::Ok, ResultTag::String,false,0,DRIVER_DESCRIPTION};
 
@@ -67,7 +100,7 @@ SwitchModule::CommandResult SwitchModule::executeCommand(SwitchCommandEnum cmd, 
             return {Err::Ok, ResultTag::Int,false,INTERFACE_VERSION};
 
         case SwitchCommandEnum::SupportedActions:
-            return {Err::Ok, ResultTag::String,false,0,""};
+            return {Err::Ok, ResultTag::Actions,false,0,"",SUPPORTED_ACTIONS};
 
         case SwitchCommandEnum::CanAsync:
             return {Err::Ok, ResultTag::Bool,Switches[id]->getType() == Type::Servo};
@@ -76,18 +109,25 @@ SwitchModule::CommandResult SwitchModule::executeCommand(SwitchCommandEnum cmd, 
 
         case SwitchCommandEnum::GetSwitchName:
             return {Err::Ok, ResultTag::String,false,0,Switches[id]->getName()};
-        case SwitchCommandEnum::GetSwitchDesc:
+
+        case SwitchCommandEnum::GetSwitchDescription:
             return {Err::Ok, ResultTag::String,false,0,Switches[id]->getDescription()};
+
         case SwitchCommandEnum::MaxSwitchValue:
             return {Err::Ok,ResultTag::Int,false,Switches[id]->getMax()};
+
         case SwitchCommandEnum::MinSwitchValue:
             return {Err::Ok,ResultTag::Int,false,Switches[id]->getMin()};
-        case SwitchCommandEnum::GetSwitchStep:
+
+        case SwitchCommandEnum::SwitchStep:
             return {Err::Ok,ResultTag::Int,false,1};
-        case SwitchCommandEnum::GetSwitchState:
+
+        case SwitchCommandEnum::GetSwitch:
             return {Err::Ok, ResultTag::Bool,Switches[id]->status() > 0};
+
         case SwitchCommandEnum::GetSwitchValue:
             return {Err::Ok,ResultTag::Int,false,Switches[id]->status()};
+
         case SwitchCommandEnum::CancelAsync:
             {
                 if(Switches[id]->getType() != Type::Servo){
@@ -105,13 +145,13 @@ SwitchModule::CommandResult SwitchModule::executeCommand(SwitchCommandEnum cmd, 
                return {Err::Ok,ResultTag::Bool,getServoIsMoving(id) == 0}; 
             }
 
-        case SwitchCommandEnum::SetSwitchAsyncState:
-        case SwitchCommandEnum::SetSwitchAsyncValue:
+        case SwitchCommandEnum::SetAsync:
+        case SwitchCommandEnum::SetAsyncValue:
             if (getType(id) != Type::Servo) return {Err::NotAsyncSwitch, ResultTag::None};
             async = true;
             LOGE("Asyn functionality requested");
         case SwitchCommandEnum::SetSwitchValue:      
-        case SwitchCommandEnum::SetSwitchState:
+        case SwitchCommandEnum::SetSwitch:
             if(n.state){
                 if(state){
                     value = state ? Switches[id]->getMax() : Switches[id]->getMin();
@@ -119,14 +159,35 @@ SwitchModule::CommandResult SwitchModule::executeCommand(SwitchCommandEnum cmd, 
             }
         
             if(async){
-                setServoPositionAsync(id, value);
+                ret = setServoPositionAsync(id, value);
             } else {
-                setSwitchValue(id, value);
+                ret = setSwitchValue(id, value);
             }
 
-            return {Err::Ok,ResultTag::None};
-
+            switch (ret)
+            {
+            case 1:
+                return {Err::Ok,ResultTag::None};
+            
+            case -1:
+            case -2:
+                return {Err::InvalidId,ResultTag::None};
+            case -3:
+                return {Err::NotWritable,ResultTag::None};
+            case -4:
+                return {Err::ValueAboveMax,ResultTag::None};
+            case -5:
+                return {Err::ValueAboveMax,ResultTag::None};
+            case -6:
+                return {Err::NotAsyncSwitch,ResultTag::None};
+            
+            default:
+                return {Err::UnknowError,ResultTag::None};
+            }
+            
+    
     }
 
+return {Err::EndOfSwitch,ResultTag::None};
 
 }
