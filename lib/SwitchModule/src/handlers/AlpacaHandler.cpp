@@ -49,7 +49,7 @@ void SwitchModule::formatAlpacaOutput(const CommandResult& r, JsonObject doc) {
     doc["ErrorMessage"] = (r.error == Err::Ok) ? "" : alpacaErrMessage(r.error);
 
     if (r.error != Err::Ok) {
-        doc["Value"] = nullptr;
+        doc.remove("Value");
         return;
     }
 
@@ -100,6 +100,7 @@ void SwitchModule::readNeedParameters(AsyncWebServerRequest* request, CmdNeeds n
       continue; 
     }
     if (needs.state && strcasecmp(name, "state") == 0) {
+      LOGE("State parameter found, value is: %s",p->value().c_str());
       if (p->value().equalsIgnoreCase("true"))       alpaP.state = 1;
       else if (p->value().equalsIgnoreCase("false")) alpaP.state = 0;
       }

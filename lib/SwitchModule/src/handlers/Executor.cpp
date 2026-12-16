@@ -15,7 +15,7 @@
 #endif
 
 
-SwitchModule::CommandResult SwitchModule::executeCommand(SwitchCommandEnum cmd, const CmdNeeds& n, int id, int value, bool state) {
+SwitchModule::CommandResult SwitchModule::executeCommand(SwitchCommandEnum cmd, const CmdNeeds& n, int id, int value, int state) {
     //Validation
 
     if (n.id && isValidID(id) != 1) {
@@ -34,6 +34,13 @@ SwitchModule::CommandResult SwitchModule::executeCommand(SwitchCommandEnum cmd, 
         }
         if(value < Switches[id]->getMin()){
             return {Err::ValueBelowMin, ResultTag::None};
+        }
+    }
+
+    if(n.state){
+        if(state < 0 || state > 1){
+            LOGE("State outside range");
+            return {Err::UnknowError, ResultTag::None };
         }
     }
     
@@ -153,17 +160,15 @@ SwitchModule::CommandResult SwitchModule::executeCommand(SwitchCommandEnum cmd, 
         case SwitchCommandEnum::SetSwitchValue:      
         case SwitchCommandEnum::SetSwitch:
             if(n.state){
-                if(state){
-                    value = state ? Switches[id]->getMax() : Switches[id]->getMin();
-                }  
-            }
-        
+                value = state ? Switches[id]->getMax() : Switches[id]->getMin();
+            }  
+            
             if(async){
                 ret = setServoPositionAsync(id, value);
             } else {
                 ret = setSwitchValue(id, value);
             }
-
+            LOGE("rer val is: %d",ret);
             switch (ret)
             {
             case 1:

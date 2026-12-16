@@ -790,6 +790,7 @@ void SwitchModule::allOn(){
   }
   
 }
+
 void SwitchModule::allOff(){
   for (int i = 0; i < configuredSwitches; i++)
   {

@@ -206,7 +206,7 @@ private:
       const char* const* actionsArray; 
   };
 
-  CommandResult executeCommand(SwitchCommandEnum cmd,const CmdNeeds& n, int id, int value, bool state);
+  CommandResult executeCommand(SwitchCommandEnum cmd,const CmdNeeds& n, int id, int value, int state);
 #pragma endregion
 
 #pragma region Serial Handler

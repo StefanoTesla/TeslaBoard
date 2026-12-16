@@ -164,7 +164,7 @@ void SwitchModule::serialHandler(char* payload, Stream& out) {
 
     int id = -1;
     int value = 0;
-    bool state = false;
+    int state = -1;
 
 
     if(command == SwitchCommandEnum::DeviceState){
@@ -263,10 +263,10 @@ void SwitchModule::serialHandler(char* payload, Stream& out) {
           return;
         }
         if(strcasecmp(stateStr,"true")==0){
-          state= true;
+          state= 1;
           LOGE("State is true");
         } else if(strcasecmp(stateStr,"false") == 0){
-          state = false;
+          state = 0;
         } else {
           LOGE("State is false");
           swErr(out,"STATE_MALFORMED");
