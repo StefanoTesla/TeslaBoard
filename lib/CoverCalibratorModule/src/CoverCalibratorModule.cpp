@@ -2,7 +2,7 @@
 #include "esp_log.h"
 #undef LOG_TAG
 #define LOG_TAG "CovCal"
-#define ALPACA_CC_PREFIX "/api/v1/covercalibrator/0/"
+
 #ifdef COVER_CALIBRATOR_LOG
   #define LOGV(...) ESP_LOGV(LOG_TAG, __VA_ARGS__)
   #define LOGD(...) ESP_LOGD(LOG_TAG, __VA_ARGS__)
@@ -16,6 +16,8 @@
   #define LOGW(...) do {} while (0)
   #define LOGE(...) ESP_LOGE(LOG_TAG, __VA_ARGS__)
 #endif
+
+const char* const CoverCalibratorModule::SUPPORTED_ACTIONS[] = { nullptr };
 
 #pragma region Configuration
 /* here we write additional data if nvs was empty*/
@@ -136,7 +138,7 @@ void CoverCalibratorModule::storeSecondaryConfig(const JsonObject &toBeStored) {
 void CoverCalibratorModule::onAfterFullLoad(){
     auto& alpaca = AlpacaModule::getInstance();
 
-    alpaca.getServer().on(AsyncURIMatcher::prefix(ALPACA_CC_PREFIX), HTTP_GET | HTTP_PUT, [this](AsyncWebServerRequest* request) 
+    alpaca.getServer().on(AsyncURIMatcher::prefix(ALPACA_SW_PREFIX), HTTP_GET | HTTP_PUT, [this](AsyncWebServerRequest* request) 
         { this->handleAlpacaRequest(request); }).addMiddleware(&getParams);
 }
 
@@ -152,274 +154,6 @@ void CoverCalibratorModule::loop(){
     }
 }
 
-
-#pragma region Serial
-/* SERIAL MANAGER */
-CoverCalibratorModule::CCCommandEnum CoverCalibratorModule::parseUsbCommand(const char* cmd) {
-    switch (*cmd)
-    {
-
-    case 'a':
-        if (strcmp(cmd, "ACTION") == 0)             return CCCommandEnum::Action;
-        break;
-    case 'c':
-        if (strcmp(cmd, "CAL_STATE") == 0)          return CCCommandEnum::CalibratorState;
-        if (strcmp(cmd, "COV_STATE") == 0)          return CCCommandEnum::CoverState;
-        if (strcmp(cmd, "CAL_BRI") == 0)            return CCCommandEnum::Brightness;
-        if (strcmp(cmd, "CAL_MAX_BRI") == 0)        return CCCommandEnum::MaxBrightness;
-        if (strcmp(cmd, "CAL_CHANGING") == 0)       return CCCommandEnum::CalibratorChanging;
-        if (strcmp(cmd, "CAL_OFF") == 0)            return CCCommandEnum::CalibratorOff;
-        if (strcmp(cmd, "CAL_ON") == 0)             return CCCommandEnum::CalibratorOn;
-        if (strcmp(cmd, "COV_MOVING") == 0)         return CCCommandEnum::CoverMoving;
-        if (strcmp(cmd, "COV_OPEN") == 0)           return CCCommandEnum::OpenCover;
-        if (strcmp(cmd, "COV_CLOSE") == 0)          return CCCommandEnum::CloseCover;
-        if (strcmp(cmd, "COV_HALT") == 0)           return CCCommandEnum::HaltCover;
-        if (strcmp(cmd, "CMD_BLIND") == 0)          return CCCommandEnum::CmdBlind;
-        if (strcmp(cmd, "CMD_BOOL") == 0)           return CCCommandEnum::CmdBool;
-        if (strcmp(cmd, "CMD_STRING") == 0)         return CCCommandEnum::CmdString;
-        if (strcmp(cmd, "CONNECT") == 0)            return CCCommandEnum::Connect;
-        if (strcmp(cmd, "CONNECTING") == 0)         return CCCommandEnum::Connecting;
-        if (strcmp(cmd, "CONNECTED") == 0)          return CCCommandEnum::Connected;
-
-    case 'd':
-        if (strcmp(cmd, "DEVICE_STATE") == 0)       return CCCommandEnum::DeviceState;
-        if (strcmp(cmd, "DESC") == 0)               return CCCommandEnum::Desc;
-        if (strcmp(cmd, "DISCONNECT") == 0)         return CCCommandEnum::Disconnect;
-        break;
-    
-    case 'i':
-        if (strcmp(cmd, "INT_VRS") == 0)            return CCCommandEnum::IntVersion;
-    
-    case 'n':
-        if (strcmp(cmd, "NAME") == 0)               return CCCommandEnum::Name;
-    case 's':
-        if (strcmp(cmd, "SUP_ACTIONS") == 0)        return CCCommandEnum::SupportedActions;
-    default:
-        break;
-    }
-
-
-  LOGI("Command not found: %s",cmd);
-  return CCCommandEnum::Unknown;
-}
-
-
-bool CoverCalibratorModule::handlePacket(char* payload, Stream& out) {
-    char* saveptr = nullptr;
-    char* cmd = strtok_r(payload, ":", &saveptr);
-
-    if (cmd == nullptr) {
-        out.print("<CC:ERR:NULLPTR>");
-        return false;
-    }
-
-    CCCommandEnum command;
-    LOGI("Command recived: %s", cmd);
-    command = parseUsbCommand(cmd);
-
-    if (command == CCCommandEnum::Unknown) {
-        out.print("<CC:ERR:UNKNOW>");
-        return false;
-    }
-
-    switch (command) {
-
-        case CCCommandEnum::Desc:
-            out.print("<CC:OK:");
-            out.print(getIdentifier());
-            out.print("- TeslaBoard via USB>");
-            return true;
-
-        case CCCommandEnum::IntVersion:
-            out.print("<CC:2>");
-            return true;
-
-        case CCCommandEnum::Name:
-            out.print("<CC:");
-            out.print(getIdentifier());
-            out.print(">");
-            return true;
-
-        case CCCommandEnum::Connect:
-        case CCCommandEnum::Disconnect:
-            out.print("<CC:OK>");
-            return true;
-
-        case CCCommandEnum::Connected:
-            out.print("<CC:true>");
-            return true;
-
-        case CCCommandEnum::Connecting:
-            out.print("<CC:false>");
-            return true;
-
-        case CCCommandEnum::SupportedActions:
-            out.print("<CC:>");
-            return true;
-
-        case CCCommandEnum::Action:
-        case CCCommandEnum::CmdBlind:
-        case CCCommandEnum::CmdBool:
-        case CCCommandEnum::CmdString:
-            out.print("<CC:ERR:NOT_IMPL_METHOD>");
-            return true;
-
-        case CCCommandEnum::DeviceState:
-            out.print("<CC:");
-            out.print(cover.getStatus());
-            out.print(",");
-            out.print(cover.getStatus() == 2 ? 1 : 0);
-            out.print(",");
-            out.print(calibrator.getStatus());
-            out.print(",0,"); // calibratorChanging always at 0 pwm is update immidiatly
-            out.print(calibrator.getBrightness());
-            out.print(",");
-            out.print(calibrator.getMaxBrightness());
-            out.print(">");
-            return true;
-    }
-
-    #pragma region Calibrator
-
-    switch (command) {
-
-        case CCCommandEnum::CalibratorState:
-            out.print("<CC:");
-            out.print(calibrator.getStatus());
-            out.print(">");
-            return true;
-
-        case CCCommandEnum::CalibratorChanging:
-            out.print("<CC:false>");
-            return true;
-
-        case CCCommandEnum::CalibratorOff:
-            if (!calibrator.isEnable()) {
-                out.print("<CC:ERR:NOT_IMPL_METHOD>");
-                return false;
-            }
-            calibrator.shutDown();
-            out.print("<CC:OK>");
-            return true;
-
-        case CCCommandEnum::CalibratorOn:
-        {
-            if (!calibrator.isEnable()) {
-                out.print("<CC:ERR:NOT_IMPL_METHOD>");
-                return false;
-            }
-
-            char* chBrightness = strtok_r(nullptr, ":", &saveptr);
-            if (chBrightness == nullptr || *chBrightness == '\0') {
-                out.print("<CC:ERR:NO_BRI>");
-                return false;
-            }
-
-            char* endPtr = nullptr;
-            long val = strtol(chBrightness, &endPtr, 10);
-
-            if (*endPtr != '\0') {
-                out.print("<CC:ERR:BRI_MALFORMED>");
-                return false;
-            }
-
-            if (val < 0 || val > calibrator.getMaxBrightness()) {
-                out.print("<CC:ERR:BRIGHT_OUT_OF_RANGE>");
-                return false;
-            }
-
-            int brightness = static_cast<int>(val);
-
-            calibrator.setBrightness(brightness);
-            out.print("<CC:OK>");
-            return true;
-        }
-
-        case CCCommandEnum::Brightness:
-            if (!calibrator.isEnable()) {
-                out.print("<CC:ERR:NOT_IMPL_PROP>");
-                return false;
-            }
-            out.print("<CC:");
-            out.print(calibrator.getBrightness());
-            out.print(">");
-            return true;
-
-        case CCCommandEnum::MaxBrightness:
-            if (!calibrator.isEnable()) {
-                out.print("<CC:ERR:NOT_IMPL_PROP>");
-                return false;
-            }
-            out.print("<CC:");
-            out.print(calibrator.getMaxBrightness());
-            out.print(">");
-            return true;
-    }
-
-    #pragma endregion
-
-    #pragma region Cover
-
-    switch (command) {
-
-        case CCCommandEnum::CoverState:
-            out.print("<CC:");
-            out.print(cover.getStatus());
-            out.print(">");
-            return true;
-
-        case CCCommandEnum::CoverMoving:
-            out.print("<CC:");
-            out.print(cover.getStatus() == 2 ? "true" : "false");
-            out.print(">");
-            return true;
-
-        case CCCommandEnum::OpenCover:
-            if (!cover.isEnable()) {
-                out.print("<CC:ERR:NOT_IMPL_METHOD>");
-                return false;
-            }
-            if (cover.canOpen()) {
-                cover.open();
-                out.print("<CC:OK>");
-                return true;
-            }
-            out.print("<CC:ERR:CAN_T_OPEN>");
-            return false;
-
-        case CCCommandEnum::CloseCover:
-            if (!cover.isEnable()) {
-                out.print("<CC:ERR:NOT_IMPL_METHOD>");
-                return false;
-            }
-            if (cover.canClose()) {
-                cover.close();
-                out.print("<CC:OK>");
-                return true;
-            }
-            out.print("<CC:ERR:CAN_T_CLOSE>");
-            return false;
-
-        case CCCommandEnum::HaltCover:
-            if (!cover.isEnable()) {
-                out.print("<CC:ERR:NOT_IMPL_METHOD>");
-                return false;
-            }
-            cover.halt();
-            out.print("<CC:OK>");
-            return true;
-    }
-
-    #pragma endregion
-
-    // Se siamo qui, il comando non è stato gestito
-    LOGE("Command not handled: %s", cmd);
-    out.print("<CC:ERR:UNKNOW_CMD>");
-    return false;
-}
-
-
-#pragma endregion
 
 
 #pragma region Alpaca
@@ -456,7 +190,7 @@ void CoverCalibratorModule::readNeedParameters(AsyncWebServerRequest* request, b
 
   }
 }
-
+/*
 CoverCalibratorModule::CCCommandEnum CoverCalibratorModule::parseGetAlpacaCommand(const char* subPath) {
   switch (*subPath)
   {
@@ -706,4 +440,5 @@ void CoverCalibratorModule::handleAlpacaRequest(AsyncWebServerRequest* request){
     response->setLength();
     request->send(response);
 }
+*/
 #pragma endregion

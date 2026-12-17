@@ -105,7 +105,7 @@ void loop() {
       } else if (strcmp(moduleToken, "DO") == 0) {
         Dome.handlePacket(payload, Serial);
       } else if (strcmp(moduleToken, "CC") == 0) {
-        CoverCalibrator.handlePacket(payload, Serial);
+        CoverCalibrator.serialHandler(payload, Serial);
       } else if (strcmp(moduleToken, "SW") == 0) {
         Switches.serialHandler(payload, Serial);
       } else if (strcmp(moduleToken, "SF") == 0) {
