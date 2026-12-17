@@ -205,10 +205,6 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
   CmdNeeds need = needsFor(command);
   readNeedParameters(request,need);
 
-  LOGE("Id given is: %d",alpaP.id);
-  LOGE("Value given is: %d",alpaP.value);
-  LOGE("State given is: %d",alpaP.state);
-  LOGE("Action given is: %s",alpaP.action);
   AsyncJsonResponse* response = alpaca.prepareResponse(request);
   JsonObject doc = response->getRoot();
 

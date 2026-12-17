@@ -109,7 +109,7 @@ void loop() {
       } else if (strcmp(moduleToken, "SW") == 0) {
         Switches.serialHandler(payload, Serial);
       } else if (strcmp(moduleToken, "SF") == 0) {
-        Safety.handlePacket(payload, Serial);
+        Safety.serialHandler(payload, Serial);
       } else {
         Serial.print("<ERR:UNKNOWN_MOD>");
       }

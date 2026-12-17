@@ -21,6 +21,11 @@ extern BoardModule Board;
 #define SWITCH_SCHEMA_NAME "switchcfg"
 #define SWITCH_MAX_SWITCHES 21
 
+#undef DRIVER_VERSION
+#undef DRIVER_DESCRIPTION
+#undef DRIVER_INFO
+#undef INTERFACE_VERSION
+#undef ALPACA_SW_PREFIX
 #define DRIVER_VERSION "4.0.1"
 #define DRIVER_DESCRIPTION "Switch driver with reduced RAM usage"
 #define DRIVER_INFO "Switch module handled by TeslaBoard"

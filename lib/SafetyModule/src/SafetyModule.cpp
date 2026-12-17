@@ -18,7 +18,7 @@
   #define LOGE(...) ESP_LOGE(LOG_TAG, __VA_ARGS__)
 #endif
 
-#define ALPACA_SAFETY_PREFIX "/api/v1/safetymonitor/0/"
+const char* const SafetyModule::SUPPORTED_ACTIONS[] = { nullptr };
 
 #pragma region Configuration
 /* here we write additional data if nvs was empty*/
@@ -287,7 +287,7 @@ void SafetyModule::storeSecondaryConfig(const JsonObject& toBeStored) {
 void SafetyModule::onAfterFullLoad(){
     auto& alpaca = AlpacaModule::getInstance();
 
-    alpaca.getServer().on(AsyncURIMatcher::prefix(ALPACA_SAFETY_PREFIX), HTTP_GET | HTTP_PUT, [this](AsyncWebServerRequest* request) 
+    alpaca.getServer().on(AsyncURIMatcher::prefix(ALPACA_SW_PREFIX), HTTP_GET | HTTP_PUT, [this](AsyncWebServerRequest* request) 
         { this->handleAlpacaRequest(request); }).addMiddleware(&getParams);
 }
 #pragma endregion
@@ -324,225 +324,10 @@ void SafetyModule::reportConditionState(int id, JsonObject status){
 }
 
 
-#pragma region Serial
-
-
-SafetyModule::SafetyCommandEnum SafetyModule::parseUsbCommand(const char* cmd) {
-    if (strcmp(cmd, "DEVICE_STATE") == 0)       return SafetyCommandEnum::DeviceState;
-    if (strcmp(cmd, "IS_SAFE") == 0)            return SafetyCommandEnum::IsSafe;
-    if (strcmp(cmd, "DESC") == 0)               return SafetyCommandEnum::Desc;
-    if (strcmp(cmd, "INT_VRS") == 0)            return SafetyCommandEnum::IntVersion;
-    if (strcmp(cmd, "NAME") == 0)               return SafetyCommandEnum::Name;
-    if (strcmp(cmd, "SUP_ACTIONS") == 0)        return SafetyCommandEnum::SupportedActions;
-    if (strcmp(cmd, "ACTION") == 0)             return SafetyCommandEnum::Action;
-    if (strcmp(cmd, "CMD_BLIND") == 0)          return SafetyCommandEnum::CmdBlind;
-    if (strcmp(cmd, "CMD_BOOL") == 0)           return SafetyCommandEnum::CmdBool;
-    if (strcmp(cmd, "CMD_STRING") == 0)         return SafetyCommandEnum::CmdString;
-    if (strcmp(cmd, "CONNECT") == 0)            return SafetyCommandEnum::Connect;
-    if (strcmp(cmd, "CONNECTING") == 0)         return SafetyCommandEnum::Connecting;
-    if (strcmp(cmd, "DISCONNECT") == 0)         return SafetyCommandEnum::Disconnect;
-    if (strcmp(cmd, "CONNECTED") == 0)          return SafetyCommandEnum::Connected;
-
-  LOGI("Command not found: %s",cmd);
-  return SafetyCommandEnum::Unknown;
-}
-
-
-bool SafetyModule::handlePacket(char* payload, Stream& out) {
-    char* saveptr = nullptr;
-    char* cmd = strtok_r(payload, ":", &saveptr);
-
-    if (cmd == nullptr) {
-        out.print("<SF:ERR:NULLPTR>");
-        return false;
-    }
-
-    SafetyCommandEnum command;
-    LOGI("Command recived: %s", cmd);
-    command = parseUsbCommand(cmd);
-
-    if (command == SafetyCommandEnum::Unknown) {
-        out.print("<SF:ERR:UNKNOW>");
-        return false;
-    }
-
-    switch (command) {
-
-        case SafetyCommandEnum::IsSafe:
-            out.print("<SF:");
-            out.print(isSafe() ? "true" : "false");
-            out.print(">");
-            return true;
-
-        case SafetyCommandEnum::Desc:
-            out.print("<SF:OK:");
-            out.print(getIdentifier());
-            out.print("- TeslaBoard via USB>");
-            return true;
-
-        case SafetyCommandEnum::IntVersion:
-            out.print("<SF:2>");
-            return true;
-
-        case SafetyCommandEnum::Name:
-            out.print("<SF:");
-            out.print(getIdentifier());
-            out.print(">");
-            return true;
-
-        case SafetyCommandEnum::Connect:
-        case SafetyCommandEnum::Disconnect:
-            out.print("<SF:OK>");
-            return true;
-
-        case SafetyCommandEnum::Connected:
-            out.print("<SF:true>");
-            return true;
-
-        case SafetyCommandEnum::Connecting:
-            out.print("<SF:false>");
-            return true;
-
-        case SafetyCommandEnum::SupportedActions:
-            out.print("<SF:>");
-            return true;
-
-        case SafetyCommandEnum::Action:
-        case SafetyCommandEnum::CmdBlind:
-        case SafetyCommandEnum::CmdBool:
-        case SafetyCommandEnum::CmdString:
-            out.print("<SF:ERR:NOT_IMPL_METHOD>");
-            return true;
-
-        case SafetyCommandEnum::DeviceState:
-            out.print("<SF:");
-            if(isSafe()){
-                out.print("1");
-            } else {
-                out.print("0");
-            }
-            out.print(">");
-            return true;
-    }
-
-
-    // Se siamo qui, il comando non è stato gestito
-    LOGI("Command not handled: %s", cmd);
-    out.print("<SF:ERR:UNKNOWN_CMD>");
-    return false;
-
-    
-}
-
 
 #pragma endregion
 
 
-#pragma region Alpaca
 
-
-    SafetyModule::SafetyCommandEnum SafetyModule::parseGetAlpacaCommand(const char* subPath) {
-        if (strcmp(subPath, "issafe") == 0)           return SafetyCommandEnum::IsSafe;
-        if (strcmp(subPath, "devicestate") == 0)      return SafetyCommandEnum::DeviceState;
-        if (strcmp(subPath, "interfaceversion") == 0) return SafetyCommandEnum::IntVersion;
-        if (strcmp(subPath, "connected") == 0)        return SafetyCommandEnum::Connected;
-        if (strcmp(subPath, "connecting") == 0)        return SafetyCommandEnum::Connecting;
-        if (strcmp(subPath, "description") == 0)      return SafetyCommandEnum::Desc;
-        if (strcmp(subPath, "driverversion") == 0)    return SafetyCommandEnum::DriverVersion;
-        if (strcmp(subPath, "driverinfo") == 0)       return SafetyCommandEnum::DriverInfo;
-        if (strcmp(subPath, "name") == 0)             return SafetyCommandEnum::Name;
-        if (strcmp(subPath, "supportedactions") == 0) return SafetyCommandEnum::SupportedActions;
-        return SafetyCommandEnum::Unknown;
-    }
-
-    SafetyModule::SafetyCommandEnum SafetyModule::parsePutAlpacaCommand(const char* subPath) {
-        if (strcmp(subPath, "action") == 0)           return SafetyCommandEnum::Action;
-        if (strcmp(subPath, "connect") == 0)          return SafetyCommandEnum::Connect;
-        if (strcmp(subPath, "connected") == 0)        return SafetyCommandEnum::Connected;
-        if (strcmp(subPath, "commandblind") == 0)     return SafetyCommandEnum::CmdBlind;
-        if (strcmp(subPath, "commandbool") == 0)      return SafetyCommandEnum::CmdBool;
-        if (strcmp(subPath, "commandstring") == 0)    return SafetyCommandEnum::CmdString;
-        if (strcmp(subPath, "disconnect") == 0)       return SafetyCommandEnum::Disconnect;
-        return SafetyCommandEnum::Unknown;
-    }
-
-    void SafetyModule::handleAlpacaRequest(AsyncWebServerRequest* request){
-        auto& alpaca = AlpacaModule::getInstance();
-        const char* subPath = request->url().c_str() + (sizeof(ALPACA_SAFETY_PREFIX) - 1);
-
-        alpacaCmd = SafetyCommandEnum::Unknown;
-        
-        if(request->method() == HTTP_GET){
-            alpacaCmd = parseGetAlpacaCommand(subPath);
-        } else if (request->method() == HTTP_PUT){
-            alpacaCmd = parsePutAlpacaCommand(subPath);
-        }
-        
-
-        if(alpacaCmd == SafetyCommandEnum::Unknown){
-            request->send(400, "application/json", "{\"ErrorMessage\":\"Unvalid Command\"}");
-            return;
-        }
-
-        AsyncJsonResponse* response = alpaca.prepareResponse(request);
-        JsonObject doc = response->getRoot();
-
-        switch (alpacaCmd)
-            {
-            case SafetyCommandEnum::Connected:
-                doc["Value"] = isEnable();
-                break;
-            case SafetyCommandEnum::Connecting:
-                doc["Value"] = false;
-                break;
-            case SafetyCommandEnum::Desc:
-                doc["Value"] = "Safety handled by Stefano TeslaBoard";
-                break;
-            case SafetyCommandEnum::DriverVersion:
-                doc["Value"] = "4.0.1";
-                break;
-            case SafetyCommandEnum::DriverInfo:
-                doc["Value"] = "Safety with reduced RAM usage";
-                break;
-            case SafetyCommandEnum::IntVersion:
-                doc["Value"] = 3;
-                break;
-            case SafetyCommandEnum::Name:
-                doc["Value"] = getIdentifier() + " - TeslaBoard";
-                break;
-            case SafetyCommandEnum::IsSafe:
-                doc["Value"] = isSafe();
-                break;
-            case SafetyCommandEnum::DeviceState:
-                {
-                JsonArray valueArray = doc["Value"].to<JsonArray>();
-                JsonObject safeObj = valueArray.add<JsonObject>();
-                safeObj["Name"] = "IsSafe";
-                safeObj["Value"] = isSafe();
-                }
-                break;
-                
-            case SafetyCommandEnum::SupportedActions:
-                doc["Value"].to<JsonArray>();
-                break;
-
-            case SafetyCommandEnum::Action:
-            case SafetyCommandEnum::CmdBlind :
-            case SafetyCommandEnum::CmdBool :
-            case SafetyCommandEnum::CmdString :
-                    return alpaca.methodNotImplemented(request);
-                
-            case SafetyCommandEnum::Connect:
-            case SafetyCommandEnum::Disconnect:
-                break;
-            default:
-                request->send(500, "application/json", "{\"ErrorMessage\":\"Missing command statement\"}");
-                return;
-            }
-
-
-        response->setLength();
-        request->send(response);
-    }
 
 #pragma endregion

@@ -8,11 +8,23 @@
 #include "Condition/Condition.h"
 #include <ESPAsyncWebServer.h>
 #include "AlpacaModule.h"
-
+#include "BoardModule.h"
+extern BoardModule Board;
 
 #define SAFETY_SCHEMA_VERSION 1
 #define SAFETY_SCHEMA_NAME "sfcfg"
 #define SAFETY_MAX_CONDITIONS 20
+
+#undef DRIVER_VERSION
+#undef DRIVER_DESCRIPTION
+#undef DRIVER_INFO
+#undef INTERFACE_VERSION
+#undef ALPACA_SW_PREFIX
+#define DRIVER_VERSION "4.0.1"
+#define DRIVER_DESCRIPTION "Safety driver with reduced RAM usage"
+#define DRIVER_INFO "Safety module handled by TeslaBoard"
+#define INTERFACE_VERSION 3
+#define ALPACA_SW_PREFIX "/api/v1/safetymonitor/0/"
 
 
 class SafetyModule : public BaseModule {
@@ -23,6 +35,7 @@ public:
     }
 
     void loop();
+    void serialHandler(char* payload, Stream& out);
     bool isSafe() { return status == SafetyStatusEnum::Safe;}
     bool handlePacket(char* payload, Stream& out);
     void reportConditionState(int id, JsonObject status);
@@ -49,10 +62,6 @@ private:
 
     enum class SafetyCommandEnum : uint8_t {
         Unknown = 0,
-        Desc,
-        IntVersion,
-        Name,
-        SupportedActions,
         Action,
         CmdBlind,
         CmdBool,
@@ -62,19 +71,14 @@ private:
         Connected,
         Connecting,
         DeviceState,
+        DriverInfo,
+        DriverVersion,
+        InterfaceVersion,
         IsSafe,
-        DriverVersion, //just for alpaca
-        DriverInfo  //just for alpaca
+        Description,       
+        Name,
+        SupportedActions,
     };
-
-    SafetyCommandEnum parseUsbCommand(const char* cmd);
-    SafetyCommandEnum parseGetAlpacaCommand(const char* cmd);
-    SafetyCommandEnum parsePutAlpacaCommand(const char* cmd);
-
-    SafetyCommandEnum alpacaCmd = SafetyCommandEnum::Unknown;
-
-    void handleAlpacaRequest(AsyncWebServerRequest* request);
-
 
     enum class SafetyStatusEnum : uint8_t {
         Invalid = 0,
@@ -87,7 +91,71 @@ private:
 
     SafetyCommandEnum parseAlpacaCommand(const char* subPath);
 
+#pragma region Global Commands
 
+  static const char* const SUPPORTED_ACTIONS[];
+
+
+  struct CmdNeeds {
+      bool action;
+  };
+
+  static CmdNeeds needsFor(SafetyCommandEnum cmd){
+    bool needAction = false;
+    return {needAction};
+  }
+
+  enum class Err : int16_t {
+    Ok = 0,
+    NotImplemented,
+    ActionNotImplemented,
+    UnknowError,
+    EndOfSwitch
+  };
+
+  enum class ResultTag : uint8_t { None, Bool, Int, String, Actions };
+
+  struct CommandResult {
+      Err         error;
+      ResultTag   tag;
+      bool        boolValue;
+      int32_t     intValue;
+      const char* stringValue;
+      const char* const* actionsArray; 
+  };
+
+  CommandResult executeCommand(SafetyCommandEnum cmd,const CmdNeeds& n);
+#pragma endregion
+
+#pragma region Serial Handler
+  static const char* serialErrToken(Err e);
+
+  static void formatSerialOutput(const CommandResult& r, Stream& out);
+
+  SafetyCommandEnum parseUsbCommand(const char* cmd);     
+  String _fullName;
+
+#pragma endregion
+
+#pragma region Alpaca Handler
+  SafetyCommandEnum parseGetAlpacaCommand(const char* cmd);
+  SafetyCommandEnum parsePutAlpacaCommand(const char* cmd);
+
+  struct SafetyAlpacaParams {
+    char action[30] = {}; 
+  };
+
+  SafetyAlpacaParams alpaP;
+
+  char _DeviceStateName[25] = "";
+
+  void readNeedParameters(AsyncWebServerRequest* request, CmdNeeds needs);
+  void handleAlpacaRequest(AsyncWebServerRequest* request);
+  void formatAlpacaOutput(const CommandResult& r, JsonObject doc);
+
+  static int alpacaErrNumber(Err e);
+  static const char* alpacaErrMessage(Err e);
+#pragma endregion
 };
 
 #endif
