@@ -103,7 +103,7 @@ void loop() {
       if (strcmp(moduleToken, "BO") == 0) {
         Board.handlePacket(payload, Serial);
       } else if (strcmp(moduleToken, "DO") == 0) {
-        Dome.handlePacket(payload, Serial);
+        Dome.serialHandler(payload, Serial);
       } else if (strcmp(moduleToken, "CC") == 0) {
         CoverCalibrator.serialHandler(payload, Serial);
       } else if (strcmp(moduleToken, "SW") == 0) {

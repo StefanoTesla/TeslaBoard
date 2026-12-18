@@ -246,6 +246,10 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
 
   CommandResult r = executeCommand(command,need, alpaP.id, alpaP.value, alpaP.state);
 
+  if(r.error==Err::EndOfSwitch){
+    request->send(500, "text/plain", "Executer EOS exception");
+  }
+  
   formatAlpacaOutput(r, doc);
   response->setLength();
   request->send(response);

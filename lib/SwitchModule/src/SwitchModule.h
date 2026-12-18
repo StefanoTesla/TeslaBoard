@@ -212,6 +212,8 @@ private:
   };
 
   CommandResult executeCommand(SwitchCommandEnum cmd,const CmdNeeds& n, int id, int value, int state);
+
+  String _fullName;
 #pragma endregion
 
 #pragma region Serial Handler
@@ -220,7 +222,7 @@ private:
   static void formatSerialOutput(const CommandResult& r, Stream& out);
 
   SwitchCommandEnum parseUsbCommand(const char* cmd);     
-  String _fullName;
+  
 
 #pragma endregion
 

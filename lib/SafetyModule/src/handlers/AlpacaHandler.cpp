@@ -172,6 +172,10 @@ void SafetyModule::handleAlpacaRequest(AsyncWebServerRequest* request){
 
   CommandResult r = executeCommand(command, need);
 
+  if(r.error==Err::EndOfSwitch){
+    request->send(500, "text/plain", "Executer EOS exception");
+  }
+  
   formatAlpacaOutput(r, doc);
   response->setLength();
   request->send(response);
