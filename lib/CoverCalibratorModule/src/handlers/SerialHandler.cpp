@@ -59,10 +59,12 @@ void CoverCalibratorModule::formatSerialOutput(const CommandResult& r, Stream& o
 const char* CoverCalibratorModule::serialErrToken(Err e) {
     switch (e) {
         case Err::Ok:                     return "";
-        case Err::CalibratorNotEnable:    return "CAL_NOT_ENABLE";
+        case Err::CalibratorNotEnable:    return "CAL_NOT_ENABLE";  
         case Err::BrightnessBelowMin:     return "BRI_UNDER_MIN";
         case Err::BrightnessAboveMax:     return "BRI_ABOVE_MAX";
         case Err::CoverNotEnable:         return "COV_NOT_ENABLE";
+        case Err::CoverIsMoving:          return "COV_IS_MOVING";
+        case Err::MethodNotImplemented:   return "NOT_IMPL_METHOD";
         case Err::UnknowError:            return "UNKWON";
         case Err::EndOfSwitch:            return "CMD_NOT_HANDLED";
         default:                          return "UNKNOW";

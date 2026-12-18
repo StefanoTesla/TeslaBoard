@@ -19,10 +19,10 @@ CoverCalibratorModule::CommandResult CoverCalibratorModule::executeCommand(Cover
 
     if(n.brightness){
         if(brightness > calibrator.getMaxBrightness()){
-            return {Err::BrightneesAboveMax, ResultTag::None};
+            return {Err::BrightnessAboveMax, ResultTag::None};
         }
         if(brightness < 0){
-            return {Err::BrightneesBelowMin, ResultTag::None};
+            return {Err::BrightnessBelowMin, ResultTag::None};
         }
     }
 
@@ -46,6 +46,7 @@ CoverCalibratorModule::CommandResult CoverCalibratorModule::executeCommand(Cover
 
         case CoverCalCommandEnum::CloseCover:
             if(!cover.isEnable()){ return {Err::CoverNotEnable}; }
+            if(cover.isMoving()){ return {Err::CoverIsMoving}; }
             cover.close();
             return {Err::Ok, ResultTag::None};
 
@@ -71,6 +72,7 @@ CoverCalibratorModule::CommandResult CoverCalibratorModule::executeCommand(Cover
 
         case CoverCalCommandEnum::OpenCover:
             if(!cover.isEnable()){ return {Err::CoverNotEnable}; }
+            if(cover.isMoving()){ return {Err::CoverIsMoving}; }
             cover.open();
             return {Err::Ok, ResultTag::None};
 
@@ -96,7 +98,7 @@ CoverCalibratorModule::CommandResult CoverCalibratorModule::executeCommand(Cover
             return {Err::Ok, ResultTag::Bool,false};
 
         case CoverCalCommandEnum::CoverMoving:
-            if(!calibrator.isEnable()){ return {Err::CalibratorNotEnable}; }
+            if(!cover.isEnable()){ return {Err::Ok, ResultTag::Bool,false}; }
             return {Err::Ok, ResultTag::Bool,cover.isMoving()};
 
         case CoverCalCommandEnum::CoverState:
@@ -115,6 +117,7 @@ CoverCalibratorModule::CommandResult CoverCalibratorModule::executeCommand(Cover
             return {Err::Ok, ResultTag::Int,false,INTERFACE_VERSION};
 
         case CoverCalCommandEnum::MaxBrightness:
+            if(!calibrator.isEnable()){ return {Err::CalibratorNotEnable}; }
             return {Err::Ok, ResultTag::Int,false,calibrator.getBrightness()};
 
         case CoverCalCommandEnum::Name:

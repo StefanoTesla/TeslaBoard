@@ -57,16 +57,6 @@ private:
     PWMManager* chMgr;
     bool parseStrictUInt32(const char* s);
 
-  struct CCAlpacaParams {
-    int brightness = -1;
-  };
-
-  CCAlpacaParams alP;
-
-  void readNeedParameters(AsyncWebServerRequest* request, bool brightness=true);
-  void handleAlpacaRequest(AsyncWebServerRequest* request);
-
-
 
 #pragma region  Global Commands
 
@@ -131,6 +121,8 @@ private:
     CoverNotEnable,
     BrightnessBelowMin,
     BrightnessAboveMax,
+    CoverIsMoving,
+    MethodNotImplemented,
     ActionNotImplemented,
     UnknowError,
     EndOfSwitch
@@ -170,8 +162,6 @@ private:
   };
 
   CovCalAlpacaParams alpaP;
-
-  char _DeviceStateName[25] = "";
 
   void readNeedParameters(AsyncWebServerRequest* request, CmdNeeds needs);
   void handleAlpacaRequest(AsyncWebServerRequest* request);

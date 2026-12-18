@@ -23,7 +23,9 @@ int CoverCalibratorModule::alpacaErrNumber(Err e) {
         case Err::BrightnessAboveMax:     return 1025;
         case Err::CalibratorNotEnable:    return 1024;
         case Err::CoverNotEnable:         return 1024;
+        case Err::CoverIsMoving:          return 1035;
         case Err::ActionNotImplemented:   return 1036;
+        case Err::MethodNotImplemented:   return 1024;
         default:                          return 1024;
     }
 }
@@ -31,10 +33,12 @@ int CoverCalibratorModule::alpacaErrNumber(Err e) {
 const char* CoverCalibratorModule::alpacaErrMessage(Err e) {
     switch (e) {
         case Err::Ok:                     return "";
+        case Err::CalibratorNotEnable:    return "Calibrator not enabled";
         case Err::BrightnessBelowMin:     return "Brightness below minimum";
         case Err::BrightnessAboveMax:     return "Brightness above maximum";
-        case Err::CalibratorNotEnable:    return "Calibrator not enabled";
         case Err::CoverNotEnable:         return "Cover not enabled";
+        case Err::CoverIsMoving:          return "Cover is moving";
+        case Err::MethodNotImplemented:   return "Method no implemented";
         case Err::ActionNotImplemented:   return "Action not implemented";
         default:                          return "Unknown error";
     }
@@ -97,34 +101,40 @@ CoverCalibratorModule::CoverCalCommandEnum CoverCalibratorModule::parseGetAlpaca
 
   switch (*subPath)
   {
-  case 'a':
+  case 'b':
+            if (strcmp(subPath, "brightness") == 0)               return CoverCalCommandEnum::Brightness;//common
+    break;
+  case 'c': 
+            if (strcmp(subPath, "calibratorchanging") == 0)       return CoverCalCommandEnum::CalibratorChanging;
+            if (strcmp(subPath, "calibratorstate") == 0)          return CoverCalCommandEnum::CalibratorState;
+            if (strcmp(subPath, "covermoving") == 0)              return CoverCalCommandEnum::CoverMoving;
+            if (strcmp(subPath, "coverstate") == 0)               return CoverCalCommandEnum::CoverState;
+            if (strcmp(subPath, "connected") == 0)                return CoverCalCommandEnum::Connected;//common
+            if (strcmp(subPath, "connecting") == 0)               return CoverCalCommandEnum::Connecting;//common
+    break;
 
-    break;
-  case 'c':
-            if (strcmp(subPath, "connected") == 0)              return CoverCalCommandEnum::Connected;//common
-            if (strcmp(subPath, "connecting") == 0)             return CoverCalCommandEnum::Connecting;//common
-    break;
   case 'd':
-            if (strcmp(subPath, "devicestate") == 0)            return CoverCalCommandEnum::DeviceState;
-            if (strcmp(subPath, "description") == 0)            return CoverCalCommandEnum::Description;//common
-            if (strcmp(subPath, "driverversion") == 0)          return CoverCalCommandEnum::DriverVersion;//common
-            if (strcmp(subPath, "driverinfo") == 0)             return CoverCalCommandEnum::DriverInfo;//common
-    break;
-    break;
-  case 'i':
-            if (strcmp(subPath, "interfaceversion") == 0)       return CoverCalCommandEnum::InterfaceVersion; //common
-    break;
-  case 'm':
-            if (strcmp(subPath, "maxbrightness") == 0)              return CoverCalCommandEnum::MaxBrightness;
+            if (strcmp(subPath, "devicestate") == 0)              return CoverCalCommandEnum::DeviceState;
+            if (strcmp(subPath, "description") == 0)              return CoverCalCommandEnum::Description;//common
+            if (strcmp(subPath, "driverversion") == 0)            return CoverCalCommandEnum::DriverVersion;//common
+            if (strcmp(subPath, "driverinfo") == 0)               return CoverCalCommandEnum::DriverInfo;//common
+    break; 
 
+  case 'i':
+            if (strcmp(subPath, "interfaceversion") == 0)         return CoverCalCommandEnum::InterfaceVersion; //common
+    break;  
+  case 'n': 
+            if (strcmp(subPath, "name") == 0)                     return CoverCalCommandEnum::Name;//common
+    break;
+
+  case 'm':
+            if (strcmp(subPath, "maxbrightness") == 0)            return CoverCalCommandEnum::MaxBrightness;
     break;
 
   case 's':
-            if (strcmp(subPath, "supportedactions") == 0)       return CoverCalCommandEnum::SupportedActions;//common
+            if (strcmp(subPath, "supportedactions") == 0)         return CoverCalCommandEnum::SupportedActions;//common
     break;
-  case 'n':
-            if (strcmp(subPath, "name") == 0)                   return CoverCalCommandEnum::Name;//common
-    break;
+
     
   }
     return CoverCalCommandEnum::Unknown;
@@ -134,10 +144,14 @@ CoverCalibratorModule::CoverCalCommandEnum CoverCalibratorModule::parsePutAlpaca
   switch(*subPath)
   {
     case 'a':
-
         if (strcmp(subPath, "action") == 0)                       return CoverCalCommandEnum::Action;//common
         break;
     case 'c':
+        if (strcmp(subPath, "calibratoroff") == 0)                return CoverCalCommandEnum::CalibratorOff;
+        if (strcmp(subPath, "calibratoron") == 0)                 return CoverCalCommandEnum::CalibratorOn;
+        if (strcmp(subPath, "closecover") == 0)                   return CoverCalCommandEnum::CloseCover;
+        if (strcmp(subPath, "connect") == 0)                      return CoverCalCommandEnum::Connect;
+        if (strcmp(subPath, "connect") == 0)                      return CoverCalCommandEnum::Connect;
         if (strcmp(subPath, "connect") == 0)                      return CoverCalCommandEnum::Connect;//common
         if (strcmp(subPath, "connected") == 0)                    return CoverCalCommandEnum::Connected;//common
         if (strcmp(subPath, "commandblind") == 0)                 return CoverCalCommandEnum::CmdBlind;//common
@@ -147,17 +161,23 @@ CoverCalibratorModule::CoverCalCommandEnum CoverCalibratorModule::parsePutAlpaca
     case 'd':
         if (strcmp(subPath, "disconnect") == 0)                   return CoverCalCommandEnum::Disconnect;//common
         break;
+    
+    case 'h':
+        if (strcmp(subPath, "haltcover") == 0)                   return CoverCalCommandEnum::HaltCover;
+      break;
 
+    case 'o':
+        if (strcmp(subPath, "haltcover") == 0)                   return CoverCalCommandEnum::OpenCover;
         break;
   }
  
   return CoverCalCommandEnum::Unknown;
 }
-/*
-void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
+
+void CoverCalibratorModule::handleAlpacaRequest(AsyncWebServerRequest* request){
   auto& alpaca = AlpacaModule::getInstance();
   const char* subPath = request->url().c_str() + (sizeof(ALPACA_SW_PREFIX) - 1);
-  SwitchCommandEnum command = SwitchCommandEnum::Unknown;
+  CoverCalCommandEnum command = CoverCalCommandEnum::Unknown;
     
   if(request->method() == HTTP_GET){
       command = parseGetAlpacaCommand(subPath);
@@ -165,7 +185,7 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
       command = parsePutAlpacaCommand(subPath);
   }
 
-  if(command == SwitchCommandEnum::Unknown){
+  if(command == CoverCalCommandEnum::Unknown){
     request->send(400, "text/plain", "Unknown Command");
     return;
   }
@@ -176,35 +196,9 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
   AsyncJsonResponse* response = alpaca.prepareResponse(request);
   JsonObject doc = response->getRoot();
 
-  if (command == SwitchCommandEnum::DeviceState){
+  if (command == CoverCalCommandEnum::DeviceState){
     JsonArray Value = doc["Value"].to<JsonArray>();
     
-
-    for (int i = 0; i < configuredSwitches ; i++) {
-      if (Switches[i] == nullptr) continue;
-
-      JsonObject getSwitch = Value.add<JsonObject>();
-      sprintf(_DeviceStateName, "GetSwitch%d", i);
-      getSwitch["Name"] = _DeviceStateName;
-      getSwitch["Value"] = getSwitchState(i) ? true : false;
-
-      // GetSwitchValue - valore numerico
-      JsonObject getSwitchValue = Value.add<JsonObject>();
-      sprintf(_DeviceStateName, "GetSwitchValue%d", i);
-      getSwitchValue["Name"] = _DeviceStateName;
-      getSwitchValue["Value"] = getSwitchState(i);
-
-      // StateChangeComplete - operazione completata
-      JsonObject StateChangeComplete = Value.add<JsonObject>();
-      sprintf(_DeviceStateName, "StateChangeComplete%d", i);
-      StateChangeComplete["Name"] = _DeviceStateName;
-
-      if(getType(i) == Type::Servo){
-        StateChangeComplete["Value"] = getServoIsMoving(i) ? false : true;
-      } else {
-        StateChangeComplete["Value"] = true;
-      }
-    }
 
     response->setLength();
     request->send(response);
@@ -212,11 +206,15 @@ void SwitchModule::handleAlpacaRequest(AsyncWebServerRequest* request){
   }
 
 
-  CommandResult r = executeCommand(command,need, alpaP.id, alpaP.value, alpaP.state);
+  CommandResult r = executeCommand(command,need, alpaP.brightnsess);
 
+  if(r.error==Err::EndOfSwitch){
+    request->send(500, "text/plain", "Executer EOS exception");
+  }
+  
   formatAlpacaOutput(r, doc);
   response->setLength();
   request->send(response);
   }
-*/
+
 #pragma endregion
