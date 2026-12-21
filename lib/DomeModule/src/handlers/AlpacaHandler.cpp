@@ -182,6 +182,13 @@ void DomeModule::handleAlpacaRequest(AsyncWebServerRequest* request){
   if (command == DomeCommandEnum::DeviceState){
     JsonArray Value = doc["Value"].to<JsonArray>();
     
+    JsonObject shState = Value.add<JsonObject>();
+    shState["Name"] = "ShutterStatus";
+    shState["Value"] = shutter.getStatus();
+
+    JsonObject slewing = Value.add<JsonObject>();
+    slewing["Name"] = "Slewing";
+    slewing["Value"] = shutter.isMoving();
 
     response->setLength();
     request->send(response);

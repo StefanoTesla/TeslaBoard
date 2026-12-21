@@ -95,6 +95,8 @@ SwitchModule::SwitchCommandEnum SwitchModule::parseUsbCommand(const char* cmd) {
     if (strcmp(cmd, "DEVICE_STATE") == 0)       return SwitchCommandEnum::DeviceState;
     if (strcmp(cmd, "DESC") == 0)               return SwitchCommandEnum::Description;
     if (strcmp(cmd, "DISCONNECT") == 0)         return SwitchCommandEnum::Disconnect;
+    if (strcmp(cmd, "DRV_INFO") == 0)           return SwitchCommandEnum::DriverInfo;
+    if (strcmp(cmd, "DRV_VERSION") == 0)        return SwitchCommandEnum::DriverVersion;
     break;
 
   case 'I':

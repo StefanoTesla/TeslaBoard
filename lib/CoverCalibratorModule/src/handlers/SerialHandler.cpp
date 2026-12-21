@@ -15,12 +15,12 @@
 #endif
 
 
-static void swOk(Stream& out)                    { out.print("<SW:OK>"); }
-static void swMsg(Stream& out, const char* m)  { out.printf("<SW:%s>", m); }
-static void swBool(Stream& out, bool b)          { out.print(b ? "<SW:true>" : "<SW:false>"); }
-static void swInt(Stream& out, long v)           { out.printf("<SW:%ld>", v); }
-static void swStr(Stream& out, const char* s)    { out.printf("<SW:%s>", s); }
-static void swErr(Stream& out, const char* code) { out.printf("<SW:ERR:%s>", code); }
+static void swOk(Stream& out)                    { out.print("<CC:OK>"); }
+static void swMsg(Stream& out, const char* m)  { out.printf("<CC:%s>", m); }
+static void swBool(Stream& out, bool b)          { out.print(b ? "<CC:true>" : "<CC:false>"); }
+static void swInt(Stream& out, long v)           { out.printf("<CC:%ld>", v); }
+static void swStr(Stream& out, const char* s)    { out.printf("<CC:%s>", s); }
+static void swErr(Stream& out, const char* code) { out.printf("<CC:ERR:%s>", code); }
 
 void CoverCalibratorModule::formatSerialOutput(const CommandResult& r, Stream& out) {
     if (r.error != Err::Ok) {
@@ -45,7 +45,7 @@ void CoverCalibratorModule::formatSerialOutput(const CommandResult& r, Stream& o
         break;
       
       case ResultTag::Actions:
-        out.print("<SW:");
+        out.print("<CC:");
         if (r.actionsArray != nullptr) {
             for (int i = 0; r.actionsArray[i] != nullptr; i++) {
                 if (i > 0) out.print(",");
@@ -104,6 +104,8 @@ CoverCalibratorModule::CoverCalCommandEnum CoverCalibratorModule::parseUsbComman
     if (strcmp(cmd, "DEVICE_STATE") == 0)       return CoverCalCommandEnum::DeviceState;
     if (strcmp(cmd, "DESC") == 0)               return CoverCalCommandEnum::Description;
     if (strcmp(cmd, "DISCONNECT") == 0)         return CoverCalCommandEnum::Disconnect;
+    if (strcmp(cmd, "DRV_INFO") == 0)           return CoverCalCommandEnum::DriverInfo;
+    if (strcmp(cmd, "DRV_VERSION") == 0)        return CoverCalCommandEnum::DriverVersion;
     break;
 
   case 'I':
@@ -129,7 +131,6 @@ CoverCalibratorModule::CoverCalCommandEnum CoverCalibratorModule::parseUsbComman
 
 
 void CoverCalibratorModule::serialHandler(char* payload, Stream& out) {
-    char* stateStr =nullptr;
     char* valueStr =nullptr;
     char* saveptr = nullptr;
     char* cmd = strtok_r(payload, ":", &saveptr);

@@ -199,11 +199,42 @@ void CoverCalibratorModule::handleAlpacaRequest(AsyncWebServerRequest* request){
   if (command == CoverCalCommandEnum::DeviceState){
     JsonArray Value = doc["Value"].to<JsonArray>();
     
+    JsonObject calState = Value.add<JsonObject>();
+    calState["Name"] = "CalibratorState";
+    calState["Value"] = calibrator.getStatus();
+
+    if(calibrator.getStatus() != 0){
+
+      JsonObject bri = Value.add<JsonObject>();
+      bri["Name"] = "Brightness";
+      bri["Value"] = calibrator.getBrightness();
+
+      JsonObject calCh = Value.add<JsonObject>();
+      calCh["Name"] = "CalibratorChanging";
+      calCh["Value"] = false;
+
+    }
+
+    JsonObject covState = Value.add<JsonObject>();
+    covState["Name"] = "CoverState";
+    covState["Value"] = cover.getStatus();
+
+    if(cover.getStatus() != 0){
+
+      JsonObject covMov = Value.add<JsonObject>();
+      covMov["Name"] = "CoverMoving";
+      covMov["Value"] = cover.isMoving();
+
+    }
 
     response->setLength();
     request->send(response);
     return;
+
   }
+
+
+
 
 
   CommandResult r = executeCommand(command,need, alpaP.brightnsess);

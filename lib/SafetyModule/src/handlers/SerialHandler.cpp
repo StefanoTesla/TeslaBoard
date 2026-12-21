@@ -15,12 +15,12 @@
 #endif
 
 
-static void swOk(Stream& out)                    { out.print("<SW:OK>"); }
-static void swMsg(Stream& out, const char* m)  { out.printf("<SW:%s>", m); }
-static void swBool(Stream& out, bool b)          { out.print(b ? "<SW:true>" : "<SW:false>"); }
-static void swInt(Stream& out, long v)           { out.printf("<SW:%ld>", v); }
-static void swStr(Stream& out, const char* s)    { out.printf("<SW:%s>", s); }
-static void swErr(Stream& out, const char* code) { out.printf("<SW:ERR:%s>", code); }
+static void swOk(Stream& out)                    { out.print("<SF:OK>"); }
+static void swMsg(Stream& out, const char* m)  { out.printf("<SF:%s>", m); }
+static void swBool(Stream& out, bool b)          { out.print(b ? "<SF:true>" : "<SF:false>"); }
+static void swInt(Stream& out, long v)           { out.printf("<SF:%ld>", v); }
+static void swStr(Stream& out, const char* s)    { out.printf("<SF:%s>", s); }
+static void swErr(Stream& out, const char* code) { out.printf("<SF:ERR:%s>", code); }
 
 void SafetyModule::formatSerialOutput(const CommandResult& r, Stream& out) {
     if (r.error != Err::Ok) {
@@ -58,11 +58,12 @@ void SafetyModule::formatSerialOutput(const CommandResult& r, Stream& out) {
 
 const char* SafetyModule::serialErrToken(Err e) {
     switch (e) {
-        case Err::Ok:             return "";
-        case Err::NotImplemented: return "NOT_IMPL_METHOD";
-        case Err::UnknowError:    return "UNKWON";
-        case Err::EndOfSwitch:    return "CMD_NOT_HANDLED";
-        default:                  return "UNKNOW";
+        case Err::Ok:                     return "";
+        case Err::ActionNotImplemented:   return"ACTION_NOT_IMPL";
+        case Err::NotImplemented:         return "NOT_IMPL_METHOD";
+        case Err::UnknowError:            return "UNKWON";
+        case Err::EndOfSwitch:            return "CMD_NOT_HANDLED";
+        default:                          return "UNKNOW";
     }
 }
 
@@ -86,11 +87,13 @@ SafetyModule::SafetyCommandEnum SafetyModule::parseUsbCommand(const char* cmd) {
     if (strcmp(cmd, "DEVICE_STATE") == 0)       return SafetyCommandEnum::DeviceState;
     if (strcmp(cmd, "DESC") == 0)               return SafetyCommandEnum::Description;
     if (strcmp(cmd, "DISCONNECT") == 0)         return SafetyCommandEnum::Disconnect;
+    if (strcmp(cmd, "DRV_INFO") == 0)           return SafetyCommandEnum::DriverInfo;
+    if (strcmp(cmd, "DRV_VERSION") == 0)        return SafetyCommandEnum::DriverVersion;
     break;
 
   case 'I':
     if (strcmp(cmd, "INT_VRS") == 0)            return SafetyCommandEnum::InterfaceVersion;
-    if (strcmp(cmd, "IS_SAFE") == 0)            return SafetyCommandEnum::InterfaceVersion;
+    if (strcmp(cmd, "IS_SAFE") == 0)            return SafetyCommandEnum::IsSafe;
     break;
 
 

@@ -118,7 +118,7 @@ CoverCalibratorModule::CommandResult CoverCalibratorModule::executeCommand(Cover
 
         case CoverCalCommandEnum::MaxBrightness:
             if(!calibrator.isEnable()){ return {Err::CalibratorNotEnable}; }
-            return {Err::Ok, ResultTag::Int,false,calibrator.getBrightness()};
+            return {Err::Ok, ResultTag::Int,false,calibrator.getMaxBrightness()};
 
         case CoverCalCommandEnum::Name:
             _fullName = getIdentifier() + " - " + Board.getIdentifier();

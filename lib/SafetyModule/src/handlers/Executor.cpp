@@ -28,7 +28,7 @@ SafetyModule::CommandResult SafetyModule::executeCommand(SafetyCommandEnum cmd, 
 
 
         case SafetyCommandEnum::Action:
-            return {Err::ActionNotImplemented,ResultTag::None};
+            return {Err::NotImplemented,ResultTag::None};
 
         case SafetyCommandEnum::CmdBlind:
         case SafetyCommandEnum::CmdBool:

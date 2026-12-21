@@ -17,7 +17,7 @@
 
 static void swOk(Stream& out)                    { out.print("<DO:OK>"); }
 static void swMsg(Stream& out, const char* m)  { out.printf("<DO:%s>", m); }
-static void swBool(Stream& out, bool b)          { out.print(b ? "<DO:true>" : "<SW:false>"); }
+static void swBool(Stream& out, bool b)          { out.print(b ? "<DO:true>" : "<DO:false>"); }
 static void swInt(Stream& out, long v)           { out.printf("<DO:%ld>", v); }
 static void swStr(Stream& out, const char* s)    { out.printf("<DO:%s>", s); }
 static void swErr(Stream& out, const char* code) { out.printf("<DO:ERR:%s>", code); }
