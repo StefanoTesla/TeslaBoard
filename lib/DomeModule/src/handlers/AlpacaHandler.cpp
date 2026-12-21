@@ -20,9 +20,11 @@ int DomeModule::alpacaErrNumber(Err e) {
     switch (e) {
         case Err::Ok:                     return 0;
 
+        case Err::ShutterAlreadyMoving:   return 1035;
+
         case Err::MethodNotImplemented:
         case Err::PropertyNotImplemented:
-          return 1024;
+                                          return 1024;
         
         case Err::ActionNotImplemented:   return 1036;
         default:                          return 1024;
@@ -32,8 +34,9 @@ int DomeModule::alpacaErrNumber(Err e) {
 const char* DomeModule::alpacaErrMessage(Err e) {
     switch (e) {
         case Err::Ok:                           return "";
+        case Err::ShutterAlreadyMoving:         return "Shutter is already moving";
         case Err::MethodNotImplemented:         return "Method not implemented";
-        case Err::PropertyNotImplemented:       return "Method not implemented";
+        case Err::PropertyNotImplemented:       return "Property not implemented";
         case Err::ActionNotImplemented:         return "Action not implemented";
         default:                                return "Unknown error";
     }
@@ -76,35 +79,42 @@ DomeModule::DomeCommandEnum DomeModule::parseGetAlpacaCommand(const char* subPat
   switch (*subPath)
   {
   case 'a':
-
-    break;
+            if (strcmp(subPath, "altitude") == 0)               return DomeCommandEnum::Altitude;
+            if (strcmp(subPath, "athome") == 0)                 return DomeCommandEnum::AtHome;
+            if (strcmp(subPath, "atpark") == 0)                 return DomeCommandEnum::AtPark;
+            if (strcmp(subPath, "azimuth") == 0)                 return DomeCommandEnum::Azimuth;
+            break;
   case 'c':
-
+            if (strcmp(subPath, "canfindhome") == 0)            return DomeCommandEnum::CanFindHome;
+            if (strcmp(subPath, "canpark") == 0)                return DomeCommandEnum::CanPark;
+            if (strcmp(subPath, "cansetaltitude") == 0)         return DomeCommandEnum::CanSetAltitude;
+            if (strcmp(subPath, "cansetazimuth") == 0)          return DomeCommandEnum::CanSetAzimuth;
+            if (strcmp(subPath, "cansetpark") == 0)             return DomeCommandEnum::CanSetPark;
+            if (strcmp(subPath, "cansetshutter") == 0)          return DomeCommandEnum::CanSetShutter;
+            if (strcmp(subPath, "canslave") == 0)               return DomeCommandEnum::CanSlave;
+            if (strcmp(subPath, "cansyncazimuth") == 0)         return DomeCommandEnum::CanSyncAzimuth;
             if (strcmp(subPath, "connected") == 0)              return DomeCommandEnum::Connected;//common
             if (strcmp(subPath, "connecting") == 0)             return DomeCommandEnum::Connecting;//common
-    break;
+            break;
   case 'd':
             if (strcmp(subPath, "devicestate") == 0)            return DomeCommandEnum::DeviceState;
             if (strcmp(subPath, "description") == 0)            return DomeCommandEnum::Description;//common
             if (strcmp(subPath, "driverversion") == 0)          return DomeCommandEnum::DriverVersion;//common
             if (strcmp(subPath, "driverinfo") == 0)             return DomeCommandEnum::DriverInfo;//common
-    break;
-  case 'g':
-
-    break;
+            break;
   case 'i':
             if (strcmp(subPath, "interfaceversion") == 0)       return DomeCommandEnum::InterfaceVersion; //common
-    break;
-  case 'm':
-
-    break;
+            break;
 
   case 's':
+            if (strcmp(subPath, "shutterstatus") == 0)          return DomeCommandEnum::ShutterStatus;
+            if (strcmp(subPath, "slaved") == 0)                 return DomeCommandEnum::SlavedGet;
+            if (strcmp(subPath, "slewing") == 0)                return DomeCommandEnum::Slewing;
             if (strcmp(subPath, "supportedactions") == 0)       return DomeCommandEnum::SupportedActions;//common
-    break;
+            break;
   case 'n':
             if (strcmp(subPath, "name") == 0)                   return DomeCommandEnum::Name;//common
-    break;
+            break;
     
   }
     return DomeCommandEnum::Unknown;
@@ -114,10 +124,11 @@ DomeModule::DomeCommandEnum DomeModule::parsePutAlpacaCommand(const char* subPat
   switch(*subPath)
   {
     case 'a':
-
+        if (strcmp(subPath, "abortslew") == 0)                    return DomeCommandEnum::AbortSlew;
         if (strcmp(subPath, "action") == 0)                       return DomeCommandEnum::Action;//common
         break;
     case 'c':
+        if (strcmp(subPath, "closeshutter") == 0)                 return DomeCommandEnum::CloseShutter;
         if (strcmp(subPath, "connect") == 0)                      return DomeCommandEnum::Connect;//common
         if (strcmp(subPath, "connected") == 0)                    return DomeCommandEnum::Connected;//common
         if (strcmp(subPath, "commandblind") == 0)                 return DomeCommandEnum::CmdBlind;//common
@@ -127,8 +138,21 @@ DomeModule::DomeCommandEnum DomeModule::parsePutAlpacaCommand(const char* subPat
     case 'd':
         if (strcmp(subPath, "disconnect") == 0)                   return DomeCommandEnum::Disconnect;//common
         break;
-
+    case 'f':
+        if (strcmp(subPath, "findhome") == 0)                     return DomeCommandEnum::FindHome;
+        break;
+    case 'o':
+        if (strcmp(subPath, "openshutter") == 0)                  return DomeCommandEnum::OpenShutter;
+        break;
+    case 'p':
+        if (strcmp(subPath, "park") == 0)                         return DomeCommandEnum::Park;
+        break;
     case 's':
+        if (strcmp(subPath, "slaved") == 0)                      return DomeCommandEnum::SlavedSet;
+        if (strcmp(subPath, "setpark") == 0)                      return DomeCommandEnum::SetPark;
+        if (strcmp(subPath, "slewtoaltitude") == 0)               return DomeCommandEnum::SlewToAltitude;
+        if (strcmp(subPath, "slewtoazimuth") == 0)                return DomeCommandEnum::SlewToAzimuth;
+        if (strcmp(subPath, "synctoazimuth") == 0)                return DomeCommandEnum::SyncToAzimuth;
         break;
   }
  

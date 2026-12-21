@@ -58,13 +58,13 @@ void DomeModule::formatSerialOutput(const CommandResult& r, Stream& out) {
 
 const char* DomeModule::serialErrToken(Err e) {
     switch (e) {
-        case Err::Ok:             return "";
-
-        case Err::MethodNotImplemented: return "NOT_IMPL_METHOD";
+        case Err::Ok:                     return "";
+        case Err::ShutterAlreadyMoving:   return "SH_MOVING";
+        case Err::MethodNotImplemented:   return "NOT_IMPL_METHOD";
         case Err::PropertyNotImplemented: return "NOT_IMPL_PROP";
-        case Err::UnknowError:    return "UNKWON";
-        case Err::EndOfSwitch:    return "CMD_NOT_HANDLED";
-        default:                  return "UNKNOW";
+        case Err::UnknowError:            return "UNKWON";
+        case Err::EndOfSwitch:            return "CMD_NOT_HANDLED";
+        default:                          return "UNKNOW";
     }
 }
 
@@ -73,9 +73,23 @@ DomeModule::DomeCommandEnum DomeModule::parseUsbCommand(const char* cmd) {
   switch (*cmd)
   {
   case 'A':
+    if (strcmp(cmd, "ABORT") == 0)              return DomeCommandEnum::AbortSlew;
+    if (strcmp(cmd, "ALTITUDE") == 0)           return DomeCommandEnum::Altitude;
+    if (strcmp(cmd, "AZIMUTH") == 0)            return DomeCommandEnum::Azimuth;
+    if (strcmp(cmd, "AT_HOME") == 0)            return DomeCommandEnum::AtHome;
+    if (strcmp(cmd, "AT_PARK") == 0)            return DomeCommandEnum::AtPark;
     if (strcmp(cmd, "ACTION") == 0)             return DomeCommandEnum::Action;
     break;
   case 'C':
+    if (strcmp(cmd, "CLOSE_SH") == 0)           return DomeCommandEnum::CloseShutter;
+    if (strcmp(cmd, "CAN_SET_SH") == 0)         return DomeCommandEnum::CanSetShutter;
+    if (strcmp(cmd, "CAN_HOME") == 0)           return DomeCommandEnum::CanFindHome;
+    if (strcmp(cmd, "CAN_PARK") == 0)           return DomeCommandEnum::CanPark;
+    if (strcmp(cmd, "CAN_SET_AZI") == 0)        return DomeCommandEnum::CanSetAzimuth;
+    if (strcmp(cmd, "CAN_SET_ALT") == 0)        return DomeCommandEnum::CanSetAltitude;
+    if (strcmp(cmd, "CAN_SET_PARK") == 0)       return DomeCommandEnum::CanSetPark;
+    if (strcmp(cmd, "CAN_SLAVE") == 0)          return DomeCommandEnum::CanSlave;
+    if (strcmp(cmd, "CAN_SYNC_AZI") == 0)       return DomeCommandEnum::CanSyncAzimuth;
     if (strcmp(cmd, "CMD_BLIND") == 0)          return DomeCommandEnum::CmdBlind;
     if (strcmp(cmd, "CMD_BOOL") == 0)           return DomeCommandEnum::CmdBool;
     if (strcmp(cmd, "CMD_STRING") == 0)         return DomeCommandEnum::CmdString;
@@ -88,6 +102,15 @@ DomeModule::DomeCommandEnum DomeModule::parseUsbCommand(const char* cmd) {
     if (strcmp(cmd, "DEVICE_STATE") == 0)       return DomeCommandEnum::DeviceState;
     if (strcmp(cmd, "DESC") == 0)               return DomeCommandEnum::Description;
     if (strcmp(cmd, "DISCONNECT") == 0)         return DomeCommandEnum::Disconnect;
+    if (strcmp(cmd, "DRV_INFO") == 0)           return DomeCommandEnum::DriverInfo;
+    if (strcmp(cmd, "DRV_VERSION") == 0)        return DomeCommandEnum::DriverVersion;
+    break;
+
+  case 'F':
+    if (strcmp(cmd, "FIND_HOME") == 0)          return DomeCommandEnum::FindHome;
+    break;
+  case 'G':
+    if (strcmp(cmd, "GET_SLAVED") == 0)         return DomeCommandEnum::SlavedGet;
     break;
 
   case 'I':
@@ -98,10 +121,23 @@ DomeModule::DomeCommandEnum DomeModule::parseUsbCommand(const char* cmd) {
     if (strcmp(cmd, "NAME") == 0)               return DomeCommandEnum::Name;
     break;
 
+  case 'O':
+    if (strcmp(cmd, "OPEN_SH") == 0)            return DomeCommandEnum::OpenShutter;
+    break;
   case 'S':
+    if (strcmp(cmd, "SH_STATUS") == 0)          return DomeCommandEnum::ShutterStatus;
+    if (strcmp(cmd, "SET_PARK") == 0)           return DomeCommandEnum::SetPark;
+    if (strcmp(cmd, "SLEW_ALTI") == 0)          return DomeCommandEnum::SlewToAltitude;
+    if (strcmp(cmd, "SLEW_AZI") == 0)           return DomeCommandEnum::SlewToAzimuth;
+    if (strcmp(cmd, "SYNC_AZI") == 0)           return DomeCommandEnum::SyncToAzimuth;
+    if (strcmp(cmd, "SET_SLAVED") == 0)         return DomeCommandEnum::SlavedSet;
+    if (strcmp(cmd, "SLEWING") == 0)            return DomeCommandEnum::Slewing;
     if (strcmp(cmd, "SUP_ACTIONS") == 0)        return DomeCommandEnum::SupportedActions;
     break;
-  
+
+  case 'P':
+    if (strcmp(cmd, "PARK") == 0)               return DomeCommandEnum::Park;
+    break;
   }
 
   return DomeCommandEnum::Unknown;

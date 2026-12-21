@@ -88,12 +88,13 @@ private:
         Connecting,
         Description,
         DeviceState,
-        DriverInfo,  //just for alpaca
-        DriverVersion, //just for alpaca
+        DriverInfo,
+        DriverVersion,
         InterfaceVersion,
         Name,
         ShutterStatus,
-        Slaved,
+        SlavedGet,
+        SlavedSet,
         Slewing,
         SupportedActions,
     };
@@ -101,7 +102,7 @@ private:
 
     enum class Err : int16_t {
         Ok = 0,
-        MethodNotImplemented,
+        ShutterAlreadyMoving,
         PropertyNotImplemented,
         MethodNotImplemented,
         ActionNotImplemented,

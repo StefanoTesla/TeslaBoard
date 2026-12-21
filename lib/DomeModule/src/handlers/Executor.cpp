@@ -18,33 +18,87 @@
 DomeModule::CommandResult DomeModule::executeCommand(DomeCommandEnum cmd) {
 
     switch (cmd){
+        case DomeCommandEnum::AbortSlew:
+            if(shutter.isEnable()){
+                shutter.halt();
+            }
+            return {Err::Ok, ResultTag::None};
 
+        case DomeCommandEnum::OpenShutter:
+            if(!shutter.isEnable()){
+                return{Err::MethodNotImplemented};
+            }
+            if(shutter.isMoving()){
+                return {Err::ShutterAlreadyMoving};
+            }
+            shutter.open();
+            return {Err::Ok};
+
+        case DomeCommandEnum::CloseShutter:
+            if(!shutter.isEnable()){
+                return{Err::MethodNotImplemented};
+            }
+            if(shutter.isMoving()){
+                return {Err::ShutterAlreadyMoving};
+            }
+            shutter.close();
+            return {Err::Ok};
+
+        case DomeCommandEnum::ShutterStatus:
+            if(!shutter.isEnable()){
+                return{Err::PropertyNotImplemented};
+            }
+            return {Err::Ok,ResultTag::Int,false,shutter.getStatus()};
+
+        case DomeCommandEnum::CanSetShutter:
+            return {Err::Ok,ResultTag::Bool,shutter.isEnable()};
+
+        case DomeCommandEnum::Slewing:
+            if(!shutter.isEnable()){
+                return{Err::PropertyNotImplemented};
+            }
+            return {Err::Ok,ResultTag::Bool,shutter.isMoving()};
+
+        case DomeCommandEnum::CanFindHome:
+        case DomeCommandEnum::CanPark:
+        case DomeCommandEnum::CanSlave:
+        case DomeCommandEnum::CanSyncAzimuth:
+        case DomeCommandEnum::CanSetPark:
+        case DomeCommandEnum::CanSetAltitude:
+        case DomeCommandEnum::CanSetAzimuth:
+            return {Err::Ok,ResultTag::Bool,false};
+
+        case DomeCommandEnum::Altitude:
+        case DomeCommandEnum::Azimuth:
+        case DomeCommandEnum::AtHome:
+        case DomeCommandEnum::AtPark:
+        case DomeCommandEnum::SlavedGet:
+        case DomeCommandEnum::SlavedSet:
+            return {Err::PropertyNotImplemented};
 
         case DomeCommandEnum::Action:
-            return {Err::NotImplemented}; 
+            return {Err::MethodNotImplemented}; 
 
         case DomeCommandEnum::CmdBlind:
         case DomeCommandEnum::CmdBool:
         case DomeCommandEnum::CmdString:
-        case DomeCommandEnum::SetSwitchName:
-            return {Err::NotImplemented};
+        case DomeCommandEnum::FindHome:
+        case DomeCommandEnum::Park:
+        case DomeCommandEnum::SetPark:
+        case DomeCommandEnum::SlewToAltitude:
+        case DomeCommandEnum::SlewToAzimuth:
+        case DomeCommandEnum::SyncToAzimuth:
+            return {Err::MethodNotImplemented};
 
         case DomeCommandEnum::Connect:
-            if(isEnable()){
-                return {Err::Ok, ResultTag::Bool,true};
-            } else {
-                return {Err::Ok, ResultTag::Bool,false};
-            }
+            return {Err::Ok, ResultTag::Bool,shutter.isEnable()};
+
         
         case DomeCommandEnum::Connecting:
             return {Err::Ok, ResultTag::Bool,false};
 
         case DomeCommandEnum::Connected:
-            if(isEnable()){
-                return {Err::Ok, ResultTag::Bool,true};
-            } else {
-                return {Err::Ok, ResultTag::Bool,false};
-            }
+            return {Err::Ok, ResultTag::Bool,shutter.isEnable()};
 
         case DomeCommandEnum::Disconnect:
             return {Err::Ok, ResultTag::None};
@@ -70,6 +124,6 @@ DomeModule::CommandResult DomeModule::executeCommand(DomeCommandEnum cmd) {
     
     }
 
-return {Err::EndOfSwitch,ResultTag::None};
+    return {Err::EndOfSwitch,ResultTag::None};
 
 }
