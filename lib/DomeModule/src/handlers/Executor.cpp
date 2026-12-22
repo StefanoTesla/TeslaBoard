@@ -68,11 +68,13 @@ DomeModule::CommandResult DomeModule::executeCommand(DomeCommandEnum cmd) {
         case DomeCommandEnum::CanSetAzimuth:
             return {Err::Ok,ResultTag::Bool,false};
 
+        case DomeCommandEnum::SlavedGet:
+            return {Err::Ok,ResultTag::Bool,false};
+            
         case DomeCommandEnum::Altitude:
         case DomeCommandEnum::Azimuth:
         case DomeCommandEnum::AtHome:
         case DomeCommandEnum::AtPark:
-        case DomeCommandEnum::SlavedGet:
         case DomeCommandEnum::SlavedSet:
             return {Err::PropertyNotImplemented};
 
