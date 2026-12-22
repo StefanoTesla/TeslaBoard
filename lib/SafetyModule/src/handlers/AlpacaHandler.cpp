@@ -140,7 +140,7 @@ SafetyModule::SafetyCommandEnum SafetyModule::parsePutAlpacaCommand(const char* 
 
 void SafetyModule::handleAlpacaRequest(AsyncWebServerRequest* request){
   auto& alpaca = AlpacaModule::getInstance();
-  const char* subPath = request->url().c_str() + (sizeof(ALPACA_SW_PREFIX) - 1);
+  const char* subPath = request->url().c_str() + (sizeof(ALPACA_SF_PREFIX) - 1);
   SafetyCommandEnum command = SafetyCommandEnum::Unknown;
     
   if(request->method() == HTTP_GET){

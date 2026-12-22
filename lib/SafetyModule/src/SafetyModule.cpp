@@ -287,7 +287,7 @@ void SafetyModule::storeSecondaryConfig(const JsonObject& toBeStored) {
 void SafetyModule::onAfterFullLoad(){
     auto& alpaca = AlpacaModule::getInstance();
 
-    alpaca.getServer().on(AsyncURIMatcher::prefix(ALPACA_SW_PREFIX), HTTP_GET | HTTP_PUT, [this](AsyncWebServerRequest* request) 
+    alpaca.getServer().on(AsyncURIMatcher::prefix(ALPACA_SF_PREFIX), HTTP_GET | HTTP_PUT, [this](AsyncWebServerRequest* request) 
         { this->handleAlpacaRequest(request); }).addMiddleware(&getParams);
 }
 #pragma endregion

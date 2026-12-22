@@ -19,12 +19,12 @@ extern BoardModule Board;
 #undef DRIVER_DESCRIPTION
 #undef DRIVER_INFO
 #undef INTERFACE_VERSION
-#undef ALPACA_SW_PREFIX
+
 #define DRIVER_VERSION "4.0.1"
 #define DRIVER_DESCRIPTION "Safety driver with reduced RAM usage"
 #define DRIVER_INFO "Safety module handled by TeslaBoard"
 #define INTERFACE_VERSION 3
-#define ALPACA_SW_PREFIX "/api/v1/safetymonitor/0/"
+#define ALPACA_SF_PREFIX "/api/v1/safetymonitor/0/"
 
 
 class SafetyModule : public BaseModule {
