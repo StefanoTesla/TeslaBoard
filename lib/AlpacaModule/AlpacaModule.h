@@ -18,11 +18,6 @@ public:
 
   // Helper di risposta condivisi
   AsyncJsonResponse* prepareResponse(AsyncWebServerRequest* request);
-  void methodNotImplemented(AsyncWebServerRequest* request);
-  void propertyNotImplemented(AsyncWebServerRequest* request);
-  void actionNotImplemented(AsyncWebServerRequest* request);
-  void cant(AsyncWebServerRequest* request);
-  void noActions(AsyncWebServerRequest* request);
 
 private:
   AlpacaModule() = default;
@@ -35,7 +30,7 @@ private:
   void setupAlpacaDiscovery();
   void setupManagementRoutes();
   static bool parseStrictUInt32(const char* s);
-  void sendError(AsyncWebServerRequest* request, int errNum, const char* errMsg);
+
 };
 
 // Istanza/Middleware pronto all'uso per le altre librerie

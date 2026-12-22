@@ -66,35 +66,6 @@ AsyncJsonResponse* AlpacaModule::prepareResponse(AsyncWebServerRequest* request)
   return response;
 }
 
-void AlpacaModule::sendError(AsyncWebServerRequest* request, int errNum, const char* errMsg) {
-  AsyncJsonResponse* response = prepareResponse(request);
-  JsonObject doc = response->getRoot();
-  doc["ErrorNumber"] = errNum;
-  doc["ErrorMessage"] = errMsg;
-  response->setLength();
-  request->send(response);
-}
-
-void AlpacaModule::methodNotImplemented(AsyncWebServerRequest* request)   { sendError(request, 1024, "Method not implemented"); }
-void AlpacaModule::propertyNotImplemented(AsyncWebServerRequest* request) { sendError(request, 1024, "Property not implemented"); }
-void AlpacaModule::actionNotImplemented(AsyncWebServerRequest* request)   { sendError(request, 1036, "Action not implemented"); }
-
-void AlpacaModule::cant(AsyncWebServerRequest* request) {
-  AsyncJsonResponse* response = prepareResponse(request);
-  JsonObject doc = response->getRoot();
-  doc["Value"] = false;
-  response->setLength();
-  request->send(response);
-}
-
-void AlpacaModule::noActions(AsyncWebServerRequest* request) {
-  AsyncJsonResponse* response = prepareResponse(request);
-  JsonObject doc = response->getRoot();
-  doc["Value"].to<JsonArray>();
-  response->setLength();
-  request->send(response);
-}
-
 
 #pragma region Alpaca Management Routes
 void AlpacaModule::setupManagementRoutes() {
