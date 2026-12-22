@@ -26,7 +26,6 @@ CoverCalibratorModule::CommandResult CoverCalibratorModule::executeCommand(Cover
         }
     }
 
-    int ret = 0;
 
 
     switch (cmd){

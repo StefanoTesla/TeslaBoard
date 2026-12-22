@@ -71,6 +71,19 @@ void CoverCalibratorModule::formatAlpacaOutput(const CommandResult& r, JsonObjec
 
 }
 
+bool CoverCalibratorModule::parseStrictUInt32(const char* s) {
+    if (s == nullptr || *s == '\0') return false;
+    uint8_t len = 0;
+
+    while (*s) {
+        if (!isdigit((unsigned char)*s)) return false;
+        if (++len > 10) return false; 
+        s++;
+    }
+
+    return true;
+}
+
 void CoverCalibratorModule::readNeedParameters(AsyncWebServerRequest* request, CmdNeeds needs){
 
   if(!needs.action && !needs.brightness){
@@ -90,7 +103,10 @@ void CoverCalibratorModule::readNeedParameters(AsyncWebServerRequest* request, C
       continue;
     }
     if (needs.brightness && strcasecmp(name, "brightness") == 0){ 
-      alpaP.brightnsess = p->value().toInt();
+      if(parseStrictUInt32(p->value().c_str())){
+        alpaP.brightnsess = p->value().toInt();
+      }
+      
       continue;
     }
   }
