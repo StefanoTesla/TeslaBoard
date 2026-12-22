@@ -167,7 +167,7 @@ CoverCalibratorModule::CoverCalCommandEnum CoverCalibratorModule::parsePutAlpaca
       break;
 
     case 'o':
-        if (strcmp(subPath, "haltcover") == 0)                   return CoverCalCommandEnum::OpenCover;
+        if (strcmp(subPath, "opencover") == 0)                   return CoverCalCommandEnum::OpenCover;
         break;
   }
  
