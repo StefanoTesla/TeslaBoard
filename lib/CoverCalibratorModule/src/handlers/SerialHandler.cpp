@@ -160,11 +160,19 @@ void CoverCalibratorModule::serialHandler(char* payload, Stream& out) {
     int brightness = 0;
 
 
-
+    //<CC:calibState:calibBrightness#CoverState>
+    //moving value calculated from cover state by driver
     if(command == CoverCalCommandEnum::DeviceState){
-    
-    
-      swStr(out,"Ciao");
+      out.print("<CC:");
+
+      out.print(calibrator.getStatus());
+      if(calibrator.isEnable()){
+        out.print(":");
+        out.print(calibrator.getBrightness());
+      }
+      out.print("#");
+      out.print(cover.getStatus());
+      out.print(">");
       return;
     }
     

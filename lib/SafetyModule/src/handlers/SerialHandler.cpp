@@ -137,13 +137,12 @@ void SafetyModule::serialHandler(char* payload, Stream& out) {
 
     CmdNeeds need = needsFor(command);
 
-    int id = -1;
-    int value = 0;
-    int state = -1;
-
-
     if(command == SafetyCommandEnum::DeviceState){
-
+      out.print("<SF:");
+      if(isSafe()){
+        out.print("SAFE");
+      }
+      out.print(">");
     }
     
 

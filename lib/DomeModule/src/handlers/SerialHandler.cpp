@@ -169,10 +169,11 @@ void DomeModule::serialHandler(char* payload, Stream& out) {
     }
 
 
-
-
+    // Device state, since only R.O.R the slewing is only the shutter moving, rebuild this info from driver directly
     if(command == DomeCommandEnum::DeviceState){
-
+      out.print("<DO:");
+      out.print(shutter.getStatus());
+      out.print(">");
       return;
     }
     
