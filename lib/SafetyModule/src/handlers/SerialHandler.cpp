@@ -45,7 +45,7 @@ void SafetyModule::formatSerialOutput(const CommandResult& r, Stream& out) {
         break;
       
       case ResultTag::Actions:
-        out.print("<SW:");
+        out.print("<SF:");
         if (r.actionsArray != nullptr) {
             for (int i = 0; r.actionsArray[i] != nullptr; i++) {
                 if (i > 0) out.print(",");
@@ -143,6 +143,7 @@ void SafetyModule::serialHandler(char* payload, Stream& out) {
         out.print("SAFE");
       }
       out.print(">");
+      return;
     }
     
 

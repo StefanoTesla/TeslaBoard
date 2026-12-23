@@ -162,7 +162,10 @@ void SafetyModule::handleAlpacaRequest(AsyncWebServerRequest* request){
 
   if (command == SafetyCommandEnum::DeviceState){
     JsonArray Value = doc["Value"].to<JsonArray>();
-  
+    JsonObject isSafeObj = Value.add();
+
+    isSafeObj["Name"] = "isSafe";
+    isSafeObj["Value"] = isSafe();
 
     response->setLength();
     request->send(response);

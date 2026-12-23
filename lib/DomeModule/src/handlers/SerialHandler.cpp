@@ -45,7 +45,7 @@ void DomeModule::formatSerialOutput(const CommandResult& r, Stream& out) {
         break;
       
       case ResultTag::Actions:
-        out.print("<SW:");
+        out.print("<DO:");
         if (r.actionsArray != nullptr) {
             for (int i = 0; r.actionsArray[i] != nullptr; i++) {
                 if (i > 0) out.print(",");

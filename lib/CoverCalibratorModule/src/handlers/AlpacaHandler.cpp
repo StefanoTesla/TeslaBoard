@@ -1,7 +1,7 @@
 #include "../CoverCalibratorModule.h"
 
 #undef LOG_TAG
-#define LOG_TAG "Cover Calibrato Alpaca Handler"
+#define LOG_TAG "Cover Calibrator Alpaca Handler"
 #ifdef SWITCHES_LOG
   #define LOGV(...) ESP_LOGV(LOG_TAG, __VA_ARGS__)
   #define LOGD(...) ESP_LOGD(LOG_TAG, __VA_ARGS__)
@@ -248,10 +248,6 @@ void CoverCalibratorModule::handleAlpacaRequest(AsyncWebServerRequest* request){
     return;
 
   }
-
-
-
-
 
   CommandResult r = executeCommand(command,need, alpaP.brightnsess);
 
